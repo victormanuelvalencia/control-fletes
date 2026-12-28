@@ -49,11 +49,15 @@ export function formatDateTimeNow(date = new Date()) {
   return `${day}/${month}/${year} ${hours}:${minutes}`
 }
 
-export function getViajePlaca(viaje) {
-  if (Array.isArray(viaje?.camiones)) {
-    return viaje.camiones[0]?.placa || '—'
+export function getCamionPlaca(record) {
+  if (Array.isArray(record?.camiones)) {
+    return record.camiones[0]?.placa || '—'
   }
-  return viaje?.camiones?.placa || '—'
+  return record?.camiones?.placa || '—'
+}
+
+export function getViajePlaca(viaje) {
+  return getCamionPlaca(viaje)
 }
 
 export function getViajeUtilidad(viaje) {
