@@ -60,17 +60,32 @@ export function getViajePlaca(viaje) {
   return getCamionPlaca(viaje)
 }
 
+export function roundCurrency(value) {
+  const numeric = Number(value)
+  if (!Number.isFinite(numeric)) return 0
+  return Math.round((numeric + Number.EPSILON) * 100) / 100
+}
+
 export function getViajeUtilidad(viaje) {
+  const hasFlete =
+    viaje?.flete !== null && viaje?.flete !== undefined && String(viaje.flete).trim() !== ''
+  const hasGastos =
+    viaje?.gastos !== null && viaje?.gastos !== undefined && String(viaje.gastos).trim() !== ''
+
+  if (hasFlete || hasGastos) {
+    const flete = Number(viaje?.flete)
+    const gastos = Number(viaje?.gastos)
+    return roundCurrency((Number.isFinite(flete) ? flete : 0) - (Number.isFinite(gastos) ? gastos : 0))
+  }
+
   if (
     viaje?.utilidad !== null &&
     viaje?.utilidad !== undefined &&
-    viaje?.utilidad !== '' &&
+    String(viaje.utilidad).trim() !== '' &&
     Number.isFinite(Number(viaje.utilidad))
   ) {
-    return Number(viaje.utilidad)
+    return roundCurrency(Number(viaje.utilidad))
   }
 
-  const flete = Number(viaje?.flete)
-  const gastos = Number(viaje?.gastos)
-  return (Number.isFinite(flete) ? flete : 0) - (Number.isFinite(gastos) ? gastos : 0)
+  return 0
 }

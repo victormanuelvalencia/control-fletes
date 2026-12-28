@@ -5,30 +5,41 @@ import {
   getTodayDateInputValue,
   getViajePlaca,
   getViajeUtilidad,
+  roundCurrency,
 } from '@/utils/formatters'
 
-function computeTotals(viajes) {
-  return viajes.reduce(
+export function computeViajesTotals(viajes = []) {
+  const safeViajes = Array.isArray(viajes) ? viajes : []
+  const raw = safeViajes.reduce(
     (acc, viaje) => {
-      const flete = Number(viaje?.flete) || 0
-      const gastos = Number(viaje?.gastos) || 0
+      const flete = Number(viaje?.flete)
+      const gastos = Number(viaje?.gastos)
+      const safeFlete = Number.isFinite(flete) ? flete : 0
+      const safeGastos = Number.isFinite(gastos) ? gastos : 0
       const utilidad = getViajeUtilidad(viaje)
 
-      acc.flete += flete
-      acc.gastos += gastos
+      acc.flete += safeFlete
+      acc.gastos += safeGastos
       acc.utilidad += utilidad
       return acc
     },
     { flete: 0, gastos: 0, utilidad: 0 }
   )
+
+  return {
+    flete: roundCurrency(raw.flete),
+    gastos: roundCurrency(raw.gastos),
+    utilidad: roundCurrency(raw.utilidad),
+  }
 }
 
-export async function exportViajesToExcel(viajes, { searchQuery = '' } = {}) {
+export async function exportViajesToExcel(viajes = [], { searchQuery = '' } = {}) {
   const XLSX = await import('xlsx')
+  const safeViajes = Array.isArray(viajes) ? viajes : []
   const now = new Date()
   const fechaGeneracion = formatDateTimeNow(now)
-  const trimmedFilter = searchQuery.trim()
-  const totals = computeTotals(viajes)
+  const trimmedFilter = String(searchQuery || '').trim()
+  const totals = computeViajesTotals(safeViajes)
 
   const rows = [
     ['Reporte de Viajes - Control de Fletes'],
@@ -45,13 +56,13 @@ export async function exportViajesToExcel(viajes, { searchQuery = '' } = {}) {
   rows.push(['Fecha', 'N° Manifiesto', 'Placa', 'Flete (COP)', 'Gastos (COP)', 'Utilidad (COP)'])
 
   const firstDataRowIndex = rows.length
-  for (const viaje of viajes) {
+  for (const viaje of safeViajes) {
     rows.push([
-      formatDate(viaje.fecha),
-      viaje.numero_manifiesto || '',
+      formatDate(viaje?.fecha),
+      viaje?.numero_manifiesto || '',
       getViajePlaca(viaje),
-      Number(viaje.flete) || 0,
-      Number(viaje.gastos) || 0,
+      roundCurrency(Number(viaje?.flete) || 0),
+      roundCurrency(Number(viaje?.gastos) || 0),
       getViajeUtilidad(viaje),
     ])
   }
@@ -59,7 +70,7 @@ export async function exportViajesToExcel(viajes, { searchQuery = '' } = {}) {
   const totalsRowIndex = rows.length
   rows.push([
     'TOTALES',
-    `${viajes.length} ${viajes.length === 1 ? 'viaje' : 'viajes'}`,
+    `${safeViajes.length} ${safeViajes.length === 1 ? 'viaje' : 'viajes'}`,
     '',
     totals.flete,
     totals.gastos,
@@ -92,7 +103,7 @@ export async function exportViajesToExcel(viajes, { searchQuery = '' } = {}) {
   worksheet['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }]
 
   // Activar autofiltro sobre la tabla (sin incluir la fila de totales)
-  if (viajes.length > 0) {
+  if (safeViajes.length > 0) {
     worksheet['!autofilter'] = {
       ref: XLSX.utils.encode_range({
         s: { r: headerRowIndex, c: 0 },
@@ -106,18 +117,21 @@ export async function exportViajesToExcel(viajes, { searchQuery = '' } = {}) {
 
   const fileName = `viajes_${getTodayDateInputValue()}.xlsx`
   XLSX.writeFile(workbook, fileName)
+
+  return { fileName, rowCount: safeViajes.length, totals }
 }
 
-export async function exportViajesToPDF(viajes, { searchQuery = '' } = {}) {
+export async function exportViajesToPDF(viajes = [], { searchQuery = '' } = {}) {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([
     import('jspdf'),
     import('jspdf-autotable'),
   ])
 
+  const safeViajes = Array.isArray(viajes) ? viajes : []
   const now = new Date()
   const fechaGeneracion = formatDateTimeNow(now)
-  const trimmedFilter = searchQuery.trim()
-  const totals = computeTotals(viajes)
+  const trimmedFilter = String(searchQuery || '').trim()
+  const totals = computeViajesTotals(safeViajes)
 
   const doc = new jsPDF({
     orientation: 'landscape',
@@ -144,18 +158,18 @@ export async function exportViajesToPDF(viajes, { searchQuery = '' } = {}) {
   })
 
   const summaryText = trimmedFilter
-    ? `Filtro: "${trimmedFilter}" · Registros: ${viajes.length}`
-    : `Registros exportados: ${viajes.length}`
+    ? `Filtro: "${trimmedFilter}" · Registros: ${safeViajes.length}`
+    : `Registros exportados: ${safeViajes.length}`
   doc.text(summaryText, pageWidth - marginLeft, 22, { align: 'right' })
 
-  const body = viajes.map((viaje) => {
+  const body = safeViajes.map((viaje) => {
     const utilidad = getViajeUtilidad(viaje)
     return [
-      formatDate(viaje.fecha),
-      viaje.numero_manifiesto || '—',
+      formatDate(viaje?.fecha),
+      viaje?.numero_manifiesto || '—',
       getViajePlaca(viaje),
-      formatCOP(viaje.flete),
-      formatCOP(viaje.gastos),
+      formatCOP(viaje?.flete),
+      formatCOP(viaje?.gastos),
       formatCOP(utilidad),
     ]
   })
@@ -163,7 +177,7 @@ export async function exportViajesToPDF(viajes, { searchQuery = '' } = {}) {
   const foot = [
     [
       'TOTALES',
-      `${viajes.length} ${viajes.length === 1 ? 'viaje' : 'viajes'}`,
+      `${safeViajes.length} ${safeViajes.length === 1 ? 'viaje' : 'viajes'}`,
       '',
       formatCOP(totals.flete),
       formatCOP(totals.gastos),
@@ -221,7 +235,7 @@ export async function exportViajesToPDF(viajes, { searchQuery = '' } = {}) {
 
       // Resaltar utilidad negativa por fila en rojo
       if (data.section === 'body' && data.column.index === 5) {
-        const viaje = viajes[data.row.index]
+        const viaje = safeViajes[data.row.index]
         const utilidad = getViajeUtilidad(viaje)
         if (utilidad < 0) {
           data.cell.styles.textColor = [220, 38, 38]
@@ -243,4 +257,6 @@ export async function exportViajesToPDF(viajes, { searchQuery = '' } = {}) {
 
   const fileName = `viajes_${getTodayDateInputValue()}.pdf`
   doc.save(fileName)
+
+  return { fileName, rowCount: safeViajes.length, totals }
 }

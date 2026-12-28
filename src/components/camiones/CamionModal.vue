@@ -44,7 +44,8 @@ watch(
       await nextTick()
       placaInputRef.value?.focus()
     }
-  }
+  },
+  { immediate: true }
 )
 
 function handlePlacaInput(event) {
@@ -187,7 +188,7 @@ async function handleSubmit() {
         @click="handleClose"
       />
 
-      <div class="relative z-10 w-full max-w-md rounded-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+      <div class="relative z-10 max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
         <div class="flex items-center justify-between border-b border-zinc-200 px-5 py-4 dark:border-zinc-800">
           <div class="flex items-center gap-2.5">
             <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-brand-light dark:bg-teal-950/70 dark:text-brand-dark">

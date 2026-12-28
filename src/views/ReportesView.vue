@@ -234,9 +234,9 @@ const activeExportMetadata = computed(() => {
 })
 
 const canExport = computed(() => {
-  if (activeState.value.loading) return false
+  if (activeState.value.loading || activeState.value.error) return false
   if (activeTab.value === 'rango' && !rangeState.hasConsulted) return false
-  return activeReport.value.rows.length > 0
+  return true
 })
 
 const canRefresh = computed(() => {

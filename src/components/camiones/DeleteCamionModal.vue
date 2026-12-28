@@ -54,12 +54,14 @@ function mapDeleteError(error) {
   const code = String(error?.code || '')
   const message = String(error?.message || '')
   const details = String(error?.details || '')
-  const combined = `${message} ${details}`
+  const hint = String(error?.hint || '')
+  const combined = `${message} ${details} ${hint}`
 
   if (
     code === '23503' ||
+    code === '23001' ||
     error?.status === 409 ||
-    /foreign key|violates foreign key|still referenced|23503/i.test(combined)
+    /foreign key|violates foreign key|still referenced|restrict|23503|23001/i.test(combined)
   ) {
     return 'No se puede eliminar este camión porque tiene registros asociados (viajes o mantenimientos).'
   }

@@ -58,7 +58,8 @@ watch(
     if (isOpen) {
       loadCurrentValues()
     }
-  }
+  },
+  { immediate: true }
 )
 
 function handleClose() {

@@ -4,12 +4,14 @@ import {
   getTodayDateInputValue,
   getViajePlaca,
   getViajeUtilidad,
+  roundCurrency,
 } from '@/utils/formatters'
 
 export function groupViajesByCamion(viajes = []) {
+  const safeViajes = Array.isArray(viajes) ? viajes : []
   const grouped = new Map()
 
-  for (const viaje of viajes) {
+  for (const viaje of safeViajes) {
     const rawPlaca = getViajePlaca(viaje)
     const placa = rawPlaca && rawPlaca !== '—' ? rawPlaca.toUpperCase() : '—'
     const key = viaje?.camion_id ? String(viaje.camion_id) : `placa:${placa}`
@@ -27,10 +29,12 @@ export function groupViajesByCamion(viajes = []) {
       grouped.set(key, entry)
     }
 
+    const flete = Number(viaje?.flete)
+    const gastos = Number(viaje?.gastos)
     entry.numeroViajes += 1
-    entry.totalFlete += Number(viaje?.flete) || 0
-    entry.totalGastos += Number(viaje?.gastos) || 0
-    entry.utilidadNeta += getViajeUtilidad(viaje)
+    entry.totalFlete = roundCurrency(entry.totalFlete + (Number.isFinite(flete) ? flete : 0))
+    entry.totalGastos = roundCurrency(entry.totalGastos + (Number.isFinite(gastos) ? gastos : 0))
+    entry.utilidadNeta = roundCurrency(entry.utilidadNeta + getViajeUtilidad(viaje))
   }
 
   const rows = Array.from(grouped.values()).sort((a, b) =>
@@ -40,9 +44,9 @@ export function groupViajesByCamion(viajes = []) {
   const totals = rows.reduce(
     (acc, row) => {
       acc.numeroViajes += row.numeroViajes
-      acc.totalFlete += row.totalFlete
-      acc.totalGastos += row.totalGastos
-      acc.utilidadNeta += row.utilidadNeta
+      acc.totalFlete = roundCurrency(acc.totalFlete + row.totalFlete)
+      acc.totalGastos = roundCurrency(acc.totalGastos + row.totalGastos)
+      acc.utilidadNeta = roundCurrency(acc.utilidadNeta + row.utilidadNeta)
       return acc
     },
     { numeroViajes: 0, totalFlete: 0, totalGastos: 0, utilidadNeta: 0 }
@@ -72,11 +76,12 @@ export async function exportReporteToExcel({
   const now = new Date()
   const fechaGeneracion = formatDateTimeNow(now)
 
+  const safeRows = Array.isArray(rows) ? rows : []
   const safeTotals = totals || {
-    numeroViajes: rows.reduce((sum, r) => sum + (Number(r.numeroViajes) || 0), 0),
-    totalFlete: rows.reduce((sum, r) => sum + (Number(r.totalFlete) || 0), 0),
-    totalGastos: rows.reduce((sum, r) => sum + (Number(r.totalGastos) || 0), 0),
-    utilidadNeta: rows.reduce((sum, r) => sum + (Number(r.utilidadNeta) || 0), 0),
+    numeroViajes: safeRows.reduce((sum, r) => sum + (Number(r.numeroViajes) || 0), 0),
+    totalFlete: roundCurrency(safeRows.reduce((sum, r) => sum + (Number(r.totalFlete) || 0), 0)),
+    totalGastos: roundCurrency(safeRows.reduce((sum, r) => sum + (Number(r.totalGastos) || 0), 0)),
+    utilidadNeta: roundCurrency(safeRows.reduce((sum, r) => sum + (Number(r.utilidadNeta) || 0), 0)),
   }
 
   const sheetRows = [
@@ -96,13 +101,13 @@ export async function exportReporteToExcel({
   ])
 
   const firstDataRowIndex = sheetRows.length
-  for (const row of rows) {
+  for (const row of safeRows) {
     sheetRows.push([
       row.placa,
       Number(row.numeroViajes) || 0,
-      Number(row.totalFlete) || 0,
-      Number(row.totalGastos) || 0,
-      Number(row.utilidadNeta) || 0,
+      roundCurrency(Number(row.totalFlete) || 0),
+      roundCurrency(Number(row.totalGastos) || 0),
+      roundCurrency(Number(row.utilidadNeta) || 0),
     ])
   }
 
@@ -110,9 +115,9 @@ export async function exportReporteToExcel({
   sheetRows.push([
     'TOTALES GENERALES',
     Number(safeTotals.numeroViajes) || 0,
-    Number(safeTotals.totalFlete) || 0,
-    Number(safeTotals.totalGastos) || 0,
-    Number(safeTotals.utilidadNeta) || 0,
+    roundCurrency(Number(safeTotals.totalFlete) || 0),
+    roundCurrency(Number(safeTotals.totalGastos) || 0),
+    roundCurrency(Number(safeTotals.utilidadNeta) || 0),
   ])
 
   const worksheet = XLSX.utils.aoa_to_sheet(sheetRows)
@@ -146,7 +151,7 @@ export async function exportReporteToExcel({
 
   worksheet['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }]
 
-  if (rows.length > 0) {
+  if (safeRows.length > 0) {
     worksheet['!autofilter'] = {
       ref: XLSX.utils.encode_range({
         s: { r: headerRowIndex, c: 0 },
@@ -160,6 +165,8 @@ export async function exportReporteToExcel({
 
   const fileName = `${sanitizeFileSlug(fileSlug)}.xlsx`
   XLSX.writeFile(workbook, fileName)
+
+  return { fileName, rowCount: safeRows.length, totals: safeTotals }
 }
 
 export async function exportReporteToPDF({
@@ -177,11 +184,12 @@ export async function exportReporteToPDF({
   const now = new Date()
   const fechaGeneracion = formatDateTimeNow(now)
 
+  const safeRows = Array.isArray(rows) ? rows : []
   const safeTotals = totals || {
-    numeroViajes: rows.reduce((sum, r) => sum + (Number(r.numeroViajes) || 0), 0),
-    totalFlete: rows.reduce((sum, r) => sum + (Number(r.totalFlete) || 0), 0),
-    totalGastos: rows.reduce((sum, r) => sum + (Number(r.totalGastos) || 0), 0),
-    utilidadNeta: rows.reduce((sum, r) => sum + (Number(r.utilidadNeta) || 0), 0),
+    numeroViajes: safeRows.reduce((sum, r) => sum + (Number(r.numeroViajes) || 0), 0),
+    totalFlete: roundCurrency(safeRows.reduce((sum, r) => sum + (Number(r.totalFlete) || 0), 0)),
+    totalGastos: roundCurrency(safeRows.reduce((sum, r) => sum + (Number(r.totalGastos) || 0), 0)),
+    utilidadNeta: roundCurrency(safeRows.reduce((sum, r) => sum + (Number(r.utilidadNeta) || 0), 0)),
   }
 
   const doc = new jsPDF({
@@ -208,13 +216,13 @@ export async function exportReporteToPDF({
     align: 'right',
   })
 
-  const camionesText = `${rows.length} ${rows.length === 1 ? 'camión' : 'camiones'}`
+  const camionesText = `${safeRows.length} ${safeRows.length === 1 ? 'camión' : 'camiones'}`
   const viajesText = `${safeTotals.numeroViajes} ${safeTotals.numeroViajes === 1 ? 'viaje' : 'viajes'}`
   doc.text(`${camionesText} · ${viajesText}`, pageWidth - marginLeft, 22, {
     align: 'right',
   })
 
-  const body = rows.map((row) => [
+  const body = safeRows.map((row) => [
     row.placa,
     String(row.numeroViajes),
     formatCOP(row.totalFlete),
@@ -281,7 +289,7 @@ export async function exportReporteToPDF({
       }
 
       if (data.section === 'body' && data.column.index === 4) {
-        const row = rows[data.row.index]
+        const row = safeRows[data.row.index]
         const utilidad = Number(row?.utilidadNeta) || 0
         if (utilidad < 0) {
           data.cell.styles.textColor = [220, 38, 38]
@@ -303,4 +311,6 @@ export async function exportReporteToPDF({
 
   const fileName = `${sanitizeFileSlug(fileSlug)}.pdf`
   doc.save(fileName)
+
+  return { fileName, rowCount: safeRows.length, totals: safeTotals }
 }

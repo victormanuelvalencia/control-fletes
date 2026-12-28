@@ -2,6 +2,7 @@
 import { AlertCircle, Info, Loader2, UserPlus, X } from 'lucide-vue-next'
 import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { supabase } from '@/services/supabase'
+import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps({
   open: {
@@ -11,6 +12,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close', 'created'])
+
+const authStore = useAuthStore()
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -73,6 +76,11 @@ async function extractInvokeError(error) {
 
 async function handleSubmit() {
   errorMessage.value = ''
+
+  if (!authStore.isAdmin) {
+    errorMessage.value = 'No tienes permisos para realizar esta acción.'
+    return
+  }
 
   const nombre = form.nombre.trim()
   const email = form.email.trim().toLowerCase()
@@ -150,7 +158,7 @@ async function handleSubmit() {
         @click="handleClose"
       />
 
-      <div class="relative z-10 w-full max-w-md rounded-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+      <div class="relative z-10 max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
         <div class="flex items-center justify-between border-b border-zinc-200 px-5 py-4 dark:border-zinc-800">
           <div class="flex items-center gap-2.5">
             <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-brand-light dark:bg-teal-950/70 dark:text-brand-dark">

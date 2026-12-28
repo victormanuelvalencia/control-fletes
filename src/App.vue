@@ -13,10 +13,15 @@ const isReady = computed(() => authStore.initialized && route.matched.length > 0
 const isAuthLayout = computed(() => route.meta?.layout === 'auth')
 
 watch(
-  () => authStore.user,
-  (currentUser) => {
-    if (authStore.initialized && !currentUser && !route.meta?.public) {
+  () => [authStore.user, authStore.isAdmin, authStore.initialized],
+  ([currentUser, isAdmin, isInit]) => {
+    if (!isInit) return
+    if (!currentUser && !route.meta?.public) {
       router.replace({ name: 'login' })
+      return
+    }
+    if (currentUser && route.meta?.requiresAdmin && !isAdmin) {
+      router.replace({ path: '/viajes' })
     }
   }
 )

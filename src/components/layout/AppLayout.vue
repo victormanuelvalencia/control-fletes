@@ -36,13 +36,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+  <div class="min-h-screen overflow-x-clip bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
     <AppSidebar :open="uiStore.isSidebarOpen" @close="uiStore.closeSidebar" />
 
-    <div class="flex min-h-screen flex-col lg:pl-64">
+    <div class="flex min-h-screen min-w-0 flex-col lg:pl-64">
       <AppTopbar @toggle-sidebar="uiStore.toggleSidebar" />
 
-      <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+      <main class="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-7xl">
           <div
             v-if="authStore.mustChangePassword"

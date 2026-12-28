@@ -16,12 +16,17 @@ const showPassword = ref(false)
 const errorMessage = ref('')
 const submitting = ref(false)
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 function mapAuthError(error) {
   const raw = error?.message || ''
   const normalized = raw.toLowerCase()
 
   if (normalized.includes('invalid login credentials')) {
     return 'Correo electrónico o contraseña incorrectos.'
+  }
+  if (normalized.includes('unable to validate email') || normalized.includes('invalid format')) {
+    return 'Ingresa un correo electrónico válido.'
   }
   if (normalized.includes('email not confirmed')) {
     return 'Tu correo electrónico aún no ha sido confirmado.'
@@ -47,14 +52,20 @@ function getSafeRedirect() {
 async function handleSubmit() {
   errorMessage.value = ''
 
-  if (!email.value.trim() || !password.value) {
+  const trimmedEmail = email.value.trim()
+  if (!trimmedEmail || !password.value) {
     errorMessage.value = 'Ingresa tu correo electrónico y contraseña.'
+    return
+  }
+
+  if (!EMAIL_REGEX.test(trimmedEmail)) {
+    errorMessage.value = 'Ingresa un correo electrónico válido.'
     return
   }
 
   submitting.value = true
   try {
-    await authStore.login(email.value, password.value)
+    await authStore.login(trimmedEmail, password.value)
     await router.replace(getSafeRedirect())
   } catch (error) {
     errorMessage.value = mapAuthError(error)

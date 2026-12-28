@@ -34,11 +34,17 @@ const selectedMantenimiento = ref(null)
 const isDeleteModalOpen = ref(false)
 const mantenimientoToDelete = ref(null)
 
+const sortedMantenimientos = computed(() =>
+  [...mantenimientos.value].sort((a, b) =>
+    String(b?.fecha_programada || '').localeCompare(String(a?.fecha_programada || ''))
+  )
+)
+
 const filteredMantenimientos = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
-  if (!query) return mantenimientos.value
+  if (!query) return sortedMantenimientos.value
 
-  return mantenimientos.value.filter((mantenimiento) => {
+  return sortedMantenimientos.value.filter((mantenimiento) => {
     const placa = getCamionPlaca(mantenimiento).toLowerCase()
     const descripcion = String(mantenimiento.descripcion || '').toLowerCase()
     return placa.includes(query) || descripcion.includes(query)

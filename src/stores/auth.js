@@ -168,7 +168,23 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function changePassword({ currentPassword, newPassword }) {
+  async function changePassword({ currentPassword, newPassword } = {}) {
+    if (!currentPassword) {
+      throw new Error('Ingresa tu contraseña actual.')
+    }
+
+    if (!newPassword || newPassword.length < 6) {
+      throw new Error('La nueva contraseña debe tener al menos 6 caracteres.')
+    }
+
+    if (newPassword === '123456') {
+      throw new Error('La nueva contraseña debe ser diferente a la contraseña temporal 123456.')
+    }
+
+    if (newPassword === currentPassword) {
+      throw new Error('La nueva contraseña debe ser diferente a la contraseña actual.')
+    }
+
     const email =
       user.value?.email?.trim().toLowerCase() || profile.value?.email?.trim().toLowerCase() || ''
 
@@ -195,7 +211,13 @@ export const useAuthStore = defineStore('auth', () => {
     }
 
     if (updatedData?.user) {
-      user.value = updatedData.user
+      user.value = {
+        ...updatedData.user,
+        user_metadata: {
+          ...(updatedData.user.user_metadata || {}),
+          must_change_password: false,
+        },
+      }
     } else if (user.value) {
       user.value = {
         ...user.value,

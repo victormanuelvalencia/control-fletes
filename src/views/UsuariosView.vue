@@ -84,7 +84,7 @@ async function handleRoleChange(usuario, event) {
   const selectEl = event?.target
   const nextRole = selectEl?.value
 
-  if (!usuario?.id || !nextRole || usuario.rol === nextRole) return
+  if (!authStore.isAdmin || !usuario?.id || !nextRole || usuario.rol === nextRole) return
   if (isCurrentUser(usuario)) {
     if (selectEl) selectEl.value = usuario.rol
     return
@@ -188,6 +188,7 @@ onMounted(() => {
       </button>
 
       <button
+        v-if="authStore.isAdmin"
         type="button"
         class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand-light px-3.5 text-sm font-medium text-white transition-colors hover:bg-teal-800 dark:bg-brand-dark dark:text-zinc-950 dark:hover:bg-teal-400"
         @click="isCreateModalOpen = true"
@@ -291,7 +292,7 @@ onMounted(() => {
                   <div class="inline-flex items-center gap-2">
                     <select
                       :value="usuario.rol"
-                      :disabled="Boolean(updatingIds[usuario.id]) || isCurrentUser(usuario)"
+                      :disabled="!authStore.isAdmin || Boolean(updatingIds[usuario.id]) || isCurrentUser(usuario)"
                       :title="isCurrentUser(usuario) ? 'No puedes cambiar tu propio rol' : 'Cambiar rol del usuario'"
                       :aria-label="`Rol de ${usuario.nombre || usuario.email || 'usuario'}`"
                       class="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-800 focus:border-brand-light focus:outline-none focus:ring-2 focus:ring-brand-light/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:focus:border-brand-dark dark:focus:ring-brand-dark/20"
@@ -434,12 +435,14 @@ onMounted(() => {
     </div>
 
     <CreateUserModal
+      v-if="authStore.isAdmin"
       :open="isCreateModalOpen"
       @close="isCreateModalOpen = false"
       @created="handleUserCreated"
     />
 
     <DeleteUserModal
+      v-if="authStore.isAdmin"
       :open="isDeleteModalOpen"
       :usuario="userToDelete"
       @close="closeDeleteModal"

@@ -158,7 +158,7 @@ async function handleLogout() {
           v-if="isUserMenuOpen"
           role="menu"
           aria-label="Opciones de cuenta"
-          class="absolute right-0 z-40 mt-2 w-60 origin-top-right rounded-xl border border-zinc-200 bg-white p-1.5 shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
+          class="absolute right-0 z-40 mt-2 w-60 max-w-[calc(100vw-2rem)] origin-top-right rounded-xl border border-zinc-200 bg-white p-1.5 shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
         >
           <div class="border-b border-zinc-100 px-3 py-2.5 dark:border-zinc-800">
             <p class="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">

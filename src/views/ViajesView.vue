@@ -24,7 +24,11 @@ import {
   getViajePlaca,
   getViajeUtilidad,
 } from '@/utils/formatters'
-import { exportViajesToExcel, exportViajesToPDF } from '@/utils/viajesExport'
+import {
+  computeViajesTotals,
+  exportViajesToExcel,
+  exportViajesToPDF,
+} from '@/utils/viajesExport'
 
 const authStore = useAuthStore()
 
@@ -55,19 +59,9 @@ const filteredViajes = computed(() => {
   })
 })
 
-const filteredTotals = computed(() =>
-  filteredViajes.value.reduce(
-    (acc, viaje) => {
-      acc.flete += Number(viaje.flete) || 0
-      acc.gastos += Number(viaje.gastos) || 0
-      acc.utilidad += getViajeUtilidad(viaje)
-      return acc
-    },
-    { flete: 0, gastos: 0, utilidad: 0 }
-  )
-)
+const filteredTotals = computed(() => computeViajesTotals(filteredViajes.value))
 
-const canExport = computed(() => !loading.value && filteredViajes.value.length > 0)
+const canExport = computed(() => !loading.value && !loadError.value)
 
 function setFeedback(type, message) {
   feedback.value = { type, message }
