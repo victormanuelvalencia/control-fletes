@@ -1,0 +1,29 @@
+<script setup>
+defineProps({
+  title: {
+    type: String,
+    required: true,
+  },
+  subtitle: {
+    type: String,
+    default: '',
+  },
+})
+</script>
+
+<template>
+  <section class="space-y-6">
+    <div class="border-b border-zinc-200 pb-4 dark:border-zinc-800">
+      <h2 class="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+        {{ title }}
+      </h2>
+      <p v-if="subtitle" class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        {{ subtitle }}
+      </p>
+    </div>
+
+    <div class="rounded-lg border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
+      <slot />
+    </div>
+  </section>
+</template>
