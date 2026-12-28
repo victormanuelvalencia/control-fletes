@@ -3,6 +3,7 @@ import { AlertTriangle, KeyRound } from 'lucide-vue-next'
 import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import ChangePasswordModal from '@/components/auth/ChangePasswordModal.vue'
+import EditProfileModal from '@/components/auth/EditProfileModal.vue'
 import AppSidebar from '@/components/layout/AppSidebar.vue'
 import AppTopbar from '@/components/layout/AppTopbar.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -84,6 +85,11 @@ onBeforeUnmount(() => {
         </div>
       </main>
     </div>
+
+    <EditProfileModal
+      :open="uiStore.isEditProfileModalOpen"
+      @close="uiStore.closeEditProfileModal()"
+    />
 
     <ChangePasswordModal
       :open="uiStore.isChangePasswordModalOpen"

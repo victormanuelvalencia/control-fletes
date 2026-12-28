@@ -1,17 +1,22 @@
 <script setup>
-import { AlertCircle, CheckCircle2, Loader2, Plus, RefreshCw, Shield, User, X } from 'lucide-vue-next'
-import { onMounted, ref } from 'vue'
+import { AlertCircle, CheckCircle2, Loader2, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-vue-next'
+import { onMounted, ref, watch } from 'vue'
 import PageSection from '@/components/common/PageSection.vue'
 import CreateUserModal from '@/components/usuarios/CreateUserModal.vue'
+import DeleteUserModal from '@/components/usuarios/DeleteUserModal.vue'
 import { supabase } from '@/services/supabase'
 import { useAuthStore } from '@/stores/auth'
+import { useUiStore } from '@/stores/ui'
 
 const authStore = useAuthStore()
+const uiStore = useUiStore()
 
 const users = ref([])
 const loading = ref(false)
 const loadError = ref('')
 const isCreateModalOpen = ref(false)
+const isDeleteModalOpen = ref(false)
+const userToDelete = ref(null)
 const updatingIds = ref({})
 const feedback = ref(null)
 
@@ -26,6 +31,26 @@ function getRoleLabel(rol) {
 
 function isCurrentUser(usuario) {
   return Boolean(authStore.user?.id && usuario.id === authStore.user.id)
+}
+
+function canDeleteUser(usuario) {
+  return Boolean(
+    authStore.isAdmin &&
+      usuario?.id &&
+      usuario.rol === 'lector' &&
+      !isCurrentUser(usuario)
+  )
+}
+
+function openDeleteModal(usuario) {
+  if (!canDeleteUser(usuario)) return
+  userToDelete.value = usuario
+  isDeleteModalOpen.value = true
+}
+
+function closeDeleteModal() {
+  isDeleteModalOpen.value = false
+  userToDelete.value = null
 }
 
 function setFeedback(type, message) {
@@ -114,6 +139,31 @@ async function handleUserCreated(result) {
   )
   await fetchUsers()
 }
+
+async function handleUserDeleted(usuario) {
+  setFeedback(
+    'success',
+    `Usuario "${usuario?.nombre || usuario?.email || 'usuario'}" eliminado correctamente.`
+  )
+  await fetchUsers()
+}
+
+watch(
+  () => [authStore.profile?.nombre, authStore.profile?.email, authStore.displayEmail],
+  ([nombre, profileEmail, displayEmail]) => {
+    const currentId = authStore.user?.id
+    if (!currentId || users.value.length === 0) return
+
+    users.value = users.value.map((item) => {
+      if (item.id !== currentId) return item
+      return {
+        ...item,
+        nombre: nombre || item.nombre,
+        email: profileEmail || displayEmail || item.email,
+      }
+    })
+  }
+)
 
 onMounted(() => {
   fetchUsers()
@@ -212,7 +262,7 @@ onMounted(() => {
                 <th scope="col" class="py-3 pl-1 pr-4">Nombre</th>
                 <th scope="col" class="px-4 py-3">Correo</th>
                 <th scope="col" class="px-4 py-3">Rol</th>
-                <th scope="col" class="py-3 pl-4 pr-1 text-right">Cambio de rol</th>
+                <th scope="col" class="py-3 pl-4 pr-1 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
@@ -238,31 +288,12 @@ onMounted(() => {
                 </td>
 
                 <td class="whitespace-nowrap px-4 py-3.5">
-                  <span
-                    :class="[
-                      'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
-                      usuario.rol === 'administrador'
-                        ? 'bg-teal-50 text-brand-light ring-1 ring-inset ring-teal-600/20 dark:bg-teal-950/70 dark:text-brand-dark dark:ring-teal-400/20'
-                        : 'bg-zinc-100 text-slate-700 ring-1 ring-inset ring-zinc-300/60 dark:bg-zinc-800 dark:text-slate-300 dark:ring-zinc-700',
-                    ]"
-                  >
-                    <Shield v-if="usuario.rol === 'administrador'" class="h-3 w-3" />
-                    <User v-else class="h-3 w-3" />
-                    {{ getRoleLabel(usuario.rol) }}
-                  </span>
-                </td>
-
-                <td class="whitespace-nowrap py-3.5 pl-4 pr-1 text-right">
-                  <div class="inline-flex items-center justify-end gap-2">
-                    <Loader2
-                      v-if="updatingIds[usuario.id]"
-                      class="h-4 w-4 animate-spin text-brand-light dark:text-brand-dark"
-                    />
+                  <div class="inline-flex items-center gap-2">
                     <select
                       :value="usuario.rol"
                       :disabled="Boolean(updatingIds[usuario.id]) || isCurrentUser(usuario)"
                       :title="isCurrentUser(usuario) ? 'No puedes cambiar tu propio rol' : 'Cambiar rol del usuario'"
-                      :aria-label="`Cambiar rol de ${usuario.nombre || usuario.email || 'usuario'}`"
+                      :aria-label="`Rol de ${usuario.nombre || usuario.email || 'usuario'}`"
                       class="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-800 focus:border-brand-light focus:outline-none focus:ring-2 focus:ring-brand-light/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:focus:border-brand-dark dark:focus:ring-brand-dark/20"
                       @change="handleRoleChange(usuario, $event)"
                     >
@@ -274,6 +305,44 @@ onMounted(() => {
                         {{ option.label }}
                       </option>
                     </select>
+                    <Loader2
+                      v-if="updatingIds[usuario.id]"
+                      class="h-4 w-4 animate-spin text-brand-light dark:text-brand-dark"
+                    />
+                  </div>
+                </td>
+
+                <td class="whitespace-nowrap py-3.5 pl-4 pr-1 text-right">
+                  <div class="inline-flex items-center justify-end gap-2">
+                    <button
+                      v-if="isCurrentUser(usuario)"
+                      type="button"
+                      class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
+                      aria-label="Editar mi perfil"
+                      @click="uiStore.openEditProfileModal()"
+                    >
+                      <Pencil class="h-3.5 w-3.5" />
+                      <span>Editar</span>
+                    </button>
+
+                    <button
+                      v-else-if="canDeleteUser(usuario)"
+                      type="button"
+                      :disabled="Boolean(updatingIds[usuario.id])"
+                      class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-red-400 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                      :aria-label="`Eliminar usuario ${usuario.nombre || usuario.email || 'usuario'}`"
+                      @click="openDeleteModal(usuario)"
+                    >
+                      <Trash2 class="h-3.5 w-3.5" />
+                      <span>Eliminar</span>
+                    </button>
+
+                    <span
+                      v-else
+                      class="text-xs text-slate-400 dark:text-slate-500"
+                    >
+                      —
+                    </span>
                   </div>
                 </td>
               </tr>
@@ -288,41 +357,26 @@ onMounted(() => {
             :key="usuario.id"
             class="rounded-lg border border-zinc-200 bg-zinc-50/50 p-4 dark:border-zinc-800 dark:bg-zinc-950/50"
           >
-            <div class="flex items-start justify-between gap-3">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <p class="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                    {{ usuario.nombre || 'Sin nombre' }}
-                  </p>
-                  <span
-                    v-if="isCurrentUser(usuario)"
-                    class="rounded bg-zinc-200/80 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-zinc-800 dark:text-slate-300"
-                  >
-                    Tú
-                  </span>
-                </div>
-                <p class="mt-0.5 truncate text-xs text-slate-600 dark:text-slate-400">
-                  {{ usuario.email || '—' }}
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <p class="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                  {{ usuario.nombre || 'Sin nombre' }}
                 </p>
+                <span
+                  v-if="isCurrentUser(usuario)"
+                  class="rounded bg-zinc-200/80 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-zinc-800 dark:text-slate-300"
+                >
+                  Tú
+                </span>
               </div>
-
-              <span
-                :class="[
-                  'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium',
-                  usuario.rol === 'administrador'
-                    ? 'bg-teal-50 text-brand-light ring-1 ring-inset ring-teal-600/20 dark:bg-teal-950/70 dark:text-brand-dark dark:ring-teal-400/20'
-                    : 'bg-zinc-100 text-slate-700 ring-1 ring-inset ring-zinc-300/60 dark:bg-zinc-800 dark:text-slate-300 dark:ring-zinc-700',
-                ]"
-              >
-                <Shield v-if="usuario.rol === 'administrador'" class="h-3 w-3" />
-                <User v-else class="h-3 w-3" />
-                {{ getRoleLabel(usuario.rol) }}
-              </span>
+              <p class="mt-0.5 truncate text-xs text-slate-600 dark:text-slate-400">
+                {{ usuario.email || '—' }}
+              </p>
             </div>
 
             <div class="mt-3 flex items-center justify-between gap-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
               <span class="text-xs font-medium text-slate-500 dark:text-slate-400">
-                Cambiar rol
+                Rol
               </span>
               <div class="flex items-center gap-2">
                 <Loader2
@@ -332,7 +386,7 @@ onMounted(() => {
                 <select
                   :value="usuario.rol"
                   :disabled="Boolean(updatingIds[usuario.id]) || isCurrentUser(usuario)"
-                  :aria-label="`Cambiar rol de ${usuario.nombre || usuario.email || 'usuario'}`"
+                  :aria-label="`Rol de ${usuario.nombre || usuario.email || 'usuario'}`"
                   class="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-800 focus:border-brand-light focus:outline-none focus:ring-2 focus:ring-brand-light/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:focus:border-brand-dark dark:focus:ring-brand-dark/20"
                   @change="handleRoleChange(usuario, $event)"
                 >
@@ -346,6 +400,34 @@ onMounted(() => {
                 </select>
               </div>
             </div>
+
+            <div
+              v-if="isCurrentUser(usuario) || canDeleteUser(usuario)"
+              class="mt-3 flex justify-end border-t border-zinc-200 pt-3 dark:border-zinc-800"
+            >
+              <button
+                v-if="isCurrentUser(usuario)"
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
+                aria-label="Editar mi perfil"
+                @click="uiStore.openEditProfileModal()"
+              >
+                <Pencil class="h-3.5 w-3.5" />
+                <span>Editar perfil</span>
+              </button>
+
+              <button
+                v-else-if="canDeleteUser(usuario)"
+                type="button"
+                :disabled="Boolean(updatingIds[usuario.id])"
+                class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-red-400 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                :aria-label="`Eliminar usuario ${usuario.nombre || usuario.email || 'usuario'}`"
+                @click="openDeleteModal(usuario)"
+              >
+                <Trash2 class="h-3.5 w-3.5" />
+                <span>Eliminar</span>
+              </button>
+            </div>
           </div>
         </div>
       </template>
@@ -355,6 +437,13 @@ onMounted(() => {
       :open="isCreateModalOpen"
       @close="isCreateModalOpen = false"
       @created="handleUserCreated"
+    />
+
+    <DeleteUserModal
+      :open="isDeleteModalOpen"
+      :usuario="userToDelete"
+      @close="closeDeleteModal"
+      @deleted="handleUserDeleted"
     />
   </PageSection>
 </template>

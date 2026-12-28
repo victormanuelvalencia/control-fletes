@@ -1,5 +1,5 @@
 <script setup>
-import { ChevronDown, KeyRound, Loader2, LogOut, Menu, Moon, Sun } from 'lucide-vue-next'
+import { ChevronDown, KeyRound, Loader2, LogOut, Menu, Moon, Sun, User } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useTheme } from '@/composables/useTheme'
@@ -26,6 +26,11 @@ function toggleUserMenu() {
 
 function closeUserMenu() {
   isUserMenuOpen.value = false
+}
+
+function handleOpenEditProfile() {
+  closeUserMenu()
+  uiStore.openEditProfileModal()
 }
 
 function handleOpenChangePassword() {
@@ -160,14 +165,24 @@ async function handleLogout() {
               {{ authStore.displayName }}
             </p>
             <p
-              v-if="authStore.user?.email"
+              v-if="authStore.displayEmail"
               class="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400"
             >
-              {{ authStore.user.email }}
+              {{ authStore.displayEmail }}
             </p>
           </div>
 
           <div class="py-1">
+            <button
+              type="button"
+              role="menuitem"
+              class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+              @click="handleOpenEditProfile"
+            >
+              <User class="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
+              <span>Editar perfil</span>
+            </button>
+
             <button
               type="button"
               role="menuitem"

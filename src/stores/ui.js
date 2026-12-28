@@ -4,6 +4,7 @@ import { ref } from 'vue'
 export const useUiStore = defineStore('ui', () => {
   const isSidebarOpen = ref(false)
   const isChangePasswordModalOpen = ref(false)
+  const isEditProfileModalOpen = ref(false)
 
   function openSidebar() {
     isSidebarOpen.value = true
@@ -25,13 +26,24 @@ export const useUiStore = defineStore('ui', () => {
     isChangePasswordModalOpen.value = false
   }
 
+  function openEditProfileModal() {
+    isEditProfileModalOpen.value = true
+  }
+
+  function closeEditProfileModal() {
+    isEditProfileModalOpen.value = false
+  }
+
   return {
     isSidebarOpen,
     isChangePasswordModalOpen,
+    isEditProfileModalOpen,
     openSidebar,
     closeSidebar,
     toggleSidebar,
     openChangePasswordModal,
     closeChangePasswordModal,
+    openEditProfileModal,
+    closeEditProfileModal,
   }
 })

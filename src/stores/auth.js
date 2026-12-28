@@ -31,6 +31,13 @@ export const useAuthStore = defineStore('auth', () => {
     return user.value?.email || 'Usuario'
   })
 
+  const displayEmail = computed(() => {
+    const authEmail = user.value?.email?.trim()
+    if (authEmail) return authEmail
+
+    return profile.value?.email?.trim() || ''
+  })
+
   const roleLabel = computed(() => {
     const role = profile.value?.rol
     if (!role) return 'Sin rol'
@@ -202,6 +209,82 @@ export const useAuthStore = defineStore('auth', () => {
     return { user: user.value }
   }
 
+  async function extractFunctionError(error, fallbackMessage) {
+    if (error?.context && typeof error.context.json === 'function') {
+      try {
+        const payload = await error.context.json()
+        if (payload?.error) return payload.error
+      } catch {
+        // Fallback to generic message
+      }
+    }
+
+    return error?.message || fallbackMessage
+  }
+
+  async function updateProfile({ nombre, email }) {
+    const trimmedNombre = typeof nombre === 'string' ? nombre.trim() : ''
+    const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : ''
+
+    if (!trimmedNombre) {
+      throw new Error('El nombre es obligatorio.')
+    }
+
+    if (!normalizedEmail) {
+      throw new Error('Debes proporcionar un correo electrónico válido.')
+    }
+
+    const {
+      data: { session },
+    } = await supabase.auth.getSession()
+
+    if (!session?.access_token) {
+      throw new Error('Tu sesión expiró. Vuelve a iniciar sesión.')
+    }
+
+    const { data, error } = await supabase.functions.invoke('update-profile', {
+      body: {
+        nombre: trimmedNombre,
+        email: normalizedEmail,
+      },
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+      },
+    })
+
+    if (error) {
+      const message = await extractFunctionError(error, 'No se pudo actualizar el perfil.')
+      throw new Error(message)
+    }
+
+    if (data?.error) {
+      throw new Error(data.error)
+    }
+
+    const { data: refreshedData } = await supabase.auth.refreshSession()
+
+    if (refreshedData?.user) {
+      user.value = refreshedData.user
+    } else if (user.value) {
+      user.value = {
+        ...user.value,
+        email: data?.user?.email || normalizedEmail,
+        user_metadata: {
+          ...(user.value.user_metadata || {}),
+          nombre: trimmedNombre,
+        },
+      }
+    }
+
+    if (data?.profile) {
+      profile.value = data.profile
+    } else if (user.value?.id) {
+      await fetchProfile(user.value.id)
+    }
+
+    return { user: user.value, profile: profile.value }
+  }
+
   async function logout() {
     loading.value = true
     try {
@@ -227,11 +310,13 @@ export const useAuthStore = defineStore('auth', () => {
     isLector,
     mustChangePassword,
     displayName,
+    displayEmail,
     roleLabel,
     fetchProfile,
     fetchSession,
     login,
     changePassword,
+    updateProfile,
     logout,
   }
 })
