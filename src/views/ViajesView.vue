@@ -222,7 +222,7 @@ onMounted(() => {
 <template>
   <section class="space-y-6">
     <!-- Encabezado responsive -->
-    <div class="flex flex-col gap-4 border-b border-zinc-200 pb-4 dark:border-zinc-800 lg:flex-row lg:items-center lg:justify-between">
+    <div class="flex flex-col gap-4 border-b border-zinc-200 pb-4 dark:border-zinc-800 xl:flex-row xl:items-center xl:justify-between">
       <div>
         <h2 class="text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
           Gestión de Viajes
@@ -232,96 +232,83 @@ onMounted(() => {
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          :disabled="!canExport || exportingExcel"
-          class="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300"
-          title="Exportar viajes filtrados a Excel"
-          @click="handleExportExcel"
-        >
-          <Loader2 v-if="exportingExcel" class="h-4 w-4 animate-spin" />
-          <FileSpreadsheet v-else class="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          <span>Exportar Excel</span>
-        </button>
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <!-- Buscador por N° manifiesto o placa -->
+        <div class="relative w-full sm:flex-1 sm:max-w-xs xl:w-64 xl:flex-none">
+          <Search
+            class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+          />
+          <input
+            v-model="searchQuery"
+            type="text"
+            placeholder="Buscar por N° manifiesto o placa..."
+            aria-label="Buscar viajes por número de manifiesto o placa"
+            class="block h-9 w-full rounded-lg border border-zinc-200 bg-white pl-9 pr-8 text-sm text-zinc-900 placeholder:text-slate-400 focus:border-brand-light focus:outline-none focus:ring-2 focus:ring-brand-light/20 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-slate-500 dark:focus:border-brand-dark dark:focus:ring-brand-dark/20"
+          />
+          <button
+            v-if="searchQuery"
+            type="button"
+            class="absolute right-2 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-slate-400 hover:text-zinc-700 dark:text-slate-500 dark:hover:text-zinc-200"
+            aria-label="Limpiar búsqueda"
+            @click="searchQuery = ''"
+          >
+            <X class="h-3.5 w-3.5" />
+          </button>
+        </div>
 
-        <button
-          type="button"
-          :disabled="!canExport || exportingPdf"
-          class="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
-          title="Exportar viajes filtrados a PDF"
-          @click="handleExportPDF"
-        >
-          <Loader2 v-if="exportingPdf" class="h-4 w-4 animate-spin" />
-          <FileText v-else class="h-4 w-4 text-red-600 dark:text-red-400" />
-          <span>Exportar PDF</span>
-        </button>
+        <div class="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            :disabled="!canExport || exportingExcel"
+            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300"
+            title="Exportar viajes filtrados a Excel"
+            aria-label="Exportar viajes filtrados a Excel"
+            @click="handleExportExcel"
+          >
+            <Loader2 v-if="exportingExcel" class="h-4 w-4 animate-spin" />
+            <FileSpreadsheet v-else class="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+          </button>
 
-        <button
-          type="button"
-          :disabled="loading"
-          class="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-          title="Actualizar lista"
-          aria-label="Actualizar lista de viajes"
-          @click="handleRefresh"
-        >
-          <RefreshCw :class="['h-4 w-4', loading ? 'animate-spin' : '']" />
-          <span class="sr-only sm:not-sr-only">Actualizar</span>
-        </button>
+          <button
+            type="button"
+            :disabled="!canExport || exportingPdf"
+            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+            title="Exportar viajes filtrados a PDF"
+            aria-label="Exportar viajes filtrados a PDF"
+            @click="handleExportPDF"
+          >
+            <Loader2 v-if="exportingPdf" class="h-4 w-4 animate-spin" />
+            <FileText v-else class="h-4 w-4 text-red-600 dark:text-red-400" />
+          </button>
 
-        <button
-          v-if="authStore.isAdmin"
-          type="button"
-          class="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-brand-light px-3.5 text-sm font-medium text-white transition-colors hover:bg-teal-800 dark:bg-brand-dark dark:text-zinc-950 dark:hover:bg-teal-400"
-          @click="openCreateModal"
-        >
-          <Plus class="h-4 w-4" />
-          <span>Nuevo Viaje</span>
-        </button>
+          <button
+            type="button"
+            :disabled="loading"
+            class="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            title="Actualizar lista"
+            aria-label="Actualizar lista de viajes"
+            @click="handleRefresh"
+          >
+            <RefreshCw :class="['h-4 w-4', loading ? 'animate-spin' : '']" />
+            <span class="hidden sm:inline">Actualizar</span>
+          </button>
+
+          <button
+            v-if="authStore.isAdmin"
+            type="button"
+            class="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand-light px-3.5 text-sm font-medium text-white transition-colors hover:bg-teal-800 dark:bg-brand-dark dark:text-zinc-950 dark:hover:bg-teal-400 sm:flex-none"
+            @click="openCreateModal"
+          >
+            <Plus class="h-4 w-4" />
+            <span>Nuevo Viaje</span>
+          </button>
+        </div>
       </div>
     </div>
 
     <!-- Contenido -->
     <div class="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6">
       <div class="space-y-4">
-        <!-- Barra de búsqueda y contador -->
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div class="relative w-full sm:max-w-sm">
-            <Search
-              class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500"
-            />
-            <input
-              v-model="searchQuery"
-              type="text"
-              placeholder="Buscar por N° manifiesto o placa..."
-              aria-label="Buscar viajes por número de manifiesto o placa"
-              class="block h-9 w-full rounded-lg border border-zinc-200 bg-white pl-9 pr-8 text-sm text-zinc-900 placeholder:text-slate-400 focus:border-brand-light focus:outline-none focus:ring-2 focus:ring-brand-light/20 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-slate-500 dark:focus:border-brand-dark dark:focus:ring-brand-dark/20"
-            />
-            <button
-              v-if="searchQuery"
-              type="button"
-              class="absolute right-2 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-slate-400 hover:text-zinc-700 dark:text-slate-500 dark:hover:text-zinc-200"
-              aria-label="Limpiar búsqueda"
-              @click="searchQuery = ''"
-            >
-              <X class="h-3.5 w-3.5" />
-            </button>
-          </div>
-
-          <div
-            v-if="viajes.length > 0"
-            class="text-xs text-slate-500 dark:text-slate-400"
-          >
-            <span v-if="searchQuery.trim()">
-              Mostrando {{ filteredViajes.length }} de {{ viajes.length }}
-              {{ viajes.length === 1 ? 'viaje' : 'viajes' }}
-            </span>
-            <span v-else>
-              {{ viajes.length }} {{ viajes.length === 1 ? 'viaje registrado' : 'viajes registrados' }}
-            </span>
-          </div>
-        </div>
-
         <!-- Feedback -->
         <div
           v-if="feedback"
@@ -411,6 +398,17 @@ onMounted(() => {
         </div>
 
         <template v-else>
+          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span v-if="searchQuery.trim()">
+              Mostrando {{ filteredViajes.length }} de {{ viajes.length }}
+              {{ viajes.length === 1 ? 'viaje' : 'viajes' }}
+            </span>
+            <span v-else>
+              {{ viajes.length }}
+              {{ viajes.length === 1 ? 'viaje registrado' : 'viajes registrados' }}
+            </span>
+          </div>
+
           <!-- Vista de tabla (pantallas medianas y grandes) -->
           <div class="hidden overflow-x-auto md:block">
             <table class="min-w-full divide-y divide-zinc-200 text-left text-sm dark:divide-zinc-800">

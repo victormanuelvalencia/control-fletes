@@ -332,25 +332,25 @@ onMounted(() => {
         <button
           type="button"
           :disabled="!canExport || exportingExcel"
-          class="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300"
+          class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300"
           title="Exportar reporte actual a Excel"
+          aria-label="Exportar reporte actual a Excel"
           @click="handleExportExcel"
         >
           <Loader2 v-if="exportingExcel" class="h-4 w-4 animate-spin" />
           <FileSpreadsheet v-else class="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          <span>Exportar Excel</span>
         </button>
 
         <button
           type="button"
           :disabled="!canExport || exportingPdf"
-          class="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+          class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
           title="Exportar reporte actual a PDF"
+          aria-label="Exportar reporte actual a PDF"
           @click="handleExportPDF"
         >
           <Loader2 v-if="exportingPdf" class="h-4 w-4 animate-spin" />
           <FileText v-else class="h-4 w-4 text-red-600 dark:text-red-400" />
-          <span>Exportar PDF</span>
         </button>
 
         <button
