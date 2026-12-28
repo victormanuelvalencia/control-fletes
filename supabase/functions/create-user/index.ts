@@ -1,11 +1,11 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const ALLOWED_ROLES = ['administrador', 'lector'] as const
+const DEFAULT_USER_PASSWORD = '123456'
 type UserRole = (typeof ALLOWED_ROLES)[number]
 
 interface CreateUserPayload {
   email?: unknown
-  password?: unknown
   nombre?: unknown
   rol?: unknown
 }
@@ -156,20 +156,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : ''
-  const password = typeof payload.password === 'string' ? payload.password : ''
   const nombre = typeof payload.nombre === 'string' ? payload.nombre.trim() : ''
   const rolRaw = typeof payload.rol === 'string' ? payload.rol.trim() : ''
 
   if (!email || !EMAIL_REGEX.test(email)) {
     return jsonResponse({ error: 'Debes proporcionar un email válido.' }, 400, corsHeaders)
-  }
-
-  if (!password || password.length < 6) {
-    return jsonResponse(
-      { error: 'La contraseña es obligatoria y debe tener al menos 6 caracteres.' },
-      400,
-      corsHeaders,
-    )
   }
 
   if (!nombre) {
@@ -190,9 +181,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const { data: createdData, error: createUserError } =
     await supabaseAdmin.auth.admin.createUser({
       email,
-      password,
+      password: DEFAULT_USER_PASSWORD,
       email_confirm: true,
-      user_metadata: { nombre, rol },
+      user_metadata: {
+        nombre,
+        rol,
+        must_change_password: true,
+      },
     })
 
   if (createUserError || !createdData.user) {

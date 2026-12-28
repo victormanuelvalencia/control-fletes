@@ -1,5 +1,5 @@
 <script setup>
-import { AlertCircle, Eye, EyeOff, Loader2, UserPlus, X } from 'lucide-vue-next'
+import { AlertCircle, Info, Loader2, UserPlus, X } from 'lucide-vue-next'
 import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { supabase } from '@/services/supabase'
 
@@ -17,20 +17,16 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const form = reactive({
   nombre: '',
   email: '',
-  password: '',
   rol: 'lector',
 })
 
-const showPassword = ref(false)
 const submitting = ref(false)
 const errorMessage = ref('')
 
 function resetForm() {
   form.nombre = ''
   form.email = ''
-  form.password = ''
   form.rol = 'lector'
-  showPassword.value = false
   errorMessage.value = ''
 }
 
@@ -80,7 +76,6 @@ async function handleSubmit() {
 
   const nombre = form.nombre.trim()
   const email = form.email.trim().toLowerCase()
-  const password = form.password
   const rol = form.rol
 
   if (!nombre) {
@@ -90,11 +85,6 @@ async function handleSubmit() {
 
   if (!email || !EMAIL_REGEX.test(email)) {
     errorMessage.value = 'Debes proporcionar un correo electrónico válido.'
-    return
-  }
-
-  if (!password || password.length < 6) {
-    errorMessage.value = 'La contraseña debe tener al menos 6 caracteres.'
     return
   }
 
@@ -118,7 +108,6 @@ async function handleSubmit() {
       body: {
         nombre,
         email,
-        password,
         rol,
       },
       headers: {
@@ -235,38 +224,6 @@ async function handleSubmit() {
 
           <div class="space-y-1.5">
             <label
-              for="new-user-password"
-              class="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
-            >
-              Contraseña
-            </label>
-            <div class="relative">
-              <input
-                id="new-user-password"
-                v-model="form.password"
-                :type="showPassword ? 'text' : 'password'"
-                autocomplete="new-password"
-                minlength="6"
-                required
-                :disabled="submitting"
-                placeholder="Mínimo 6 caracteres"
-                class="block w-full rounded-lg border border-zinc-300 bg-white py-2 pl-3 pr-10 text-sm text-zinc-900 placeholder:text-slate-400 focus:border-brand-light focus:outline-none focus:ring-2 focus:ring-brand-light/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-slate-500 dark:focus:border-brand-dark dark:focus:ring-brand-dark/20"
-              />
-              <button
-                type="button"
-                tabindex="-1"
-                class="absolute right-2.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 hover:text-zinc-700 dark:text-slate-500 dark:hover:text-zinc-200"
-                :aria-label="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-                @click="showPassword = !showPassword"
-              >
-                <EyeOff v-if="showPassword" class="h-4 w-4" />
-                <Eye v-else class="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          <div class="space-y-1.5">
-            <label
               for="new-user-rol"
               class="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
             >
@@ -281,6 +238,17 @@ async function handleSubmit() {
               <option value="lector">Lector</option>
               <option value="administrador">Administrador</option>
             </select>
+          </div>
+
+          <div
+            class="flex items-start gap-2.5 rounded-lg border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-xs leading-relaxed text-slate-600 dark:border-zinc-800 dark:bg-zinc-950/70 dark:text-slate-300"
+          >
+            <Info class="mt-0.5 h-4 w-4 shrink-0 text-brand-light dark:text-brand-dark" />
+            <p>
+              El usuario se creará con la contraseña temporal
+              <span class="rounded bg-zinc-200/80 px-1.5 py-0.5 font-mono font-semibold text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">123456</span>.
+              Al iniciar sesión se le recomendará cambiarla por seguridad.
+            </p>
           </div>
 
           <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">

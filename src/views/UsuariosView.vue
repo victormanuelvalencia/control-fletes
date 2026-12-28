@@ -109,8 +109,8 @@ async function handleUserCreated(result) {
   setFeedback(
     'success',
     result?.user?.nombre
-      ? `Usuario "${result.user.nombre}" creado correctamente.`
-      : 'Usuario creado correctamente.'
+      ? `Usuario "${result.user.nombre}" creado correctamente con la contraseña temporal 123456.`
+      : 'Usuario creado correctamente con la contraseña temporal 123456.'
   )
   await fetchUsers()
 }

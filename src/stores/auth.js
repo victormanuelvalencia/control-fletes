@@ -19,6 +19,7 @@ export const useAuthStore = defineStore('auth', () => {
   const isAuthenticated = computed(() => Boolean(user.value))
   const isAdmin = computed(() => profile.value?.rol === 'administrador')
   const isLector = computed(() => profile.value?.rol === 'lector')
+  const mustChangePassword = computed(() => user.value?.user_metadata?.must_change_password === true)
 
   const displayName = computed(() => {
     const profileName = profile.value?.nombre?.trim()
@@ -160,6 +161,47 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function changePassword({ currentPassword, newPassword }) {
+    const email =
+      user.value?.email?.trim().toLowerCase() || profile.value?.email?.trim().toLowerCase() || ''
+
+    if (!email) {
+      throw new Error('No se pudo obtener el correo del usuario autenticado.')
+    }
+
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password: currentPassword,
+    })
+
+    if (signInError) {
+      throw new Error('La contraseña actual es incorrecta')
+    }
+
+    const { data: updatedData, error: updateError } = await supabase.auth.updateUser({
+      password: newPassword,
+      data: { must_change_password: false },
+    })
+
+    if (updateError) {
+      throw updateError
+    }
+
+    if (updatedData?.user) {
+      user.value = updatedData.user
+    } else if (user.value) {
+      user.value = {
+        ...user.value,
+        user_metadata: {
+          ...(user.value.user_metadata || {}),
+          must_change_password: false,
+        },
+      }
+    }
+
+    return { user: user.value }
+  }
+
   async function logout() {
     loading.value = true
     try {
@@ -183,11 +225,13 @@ export const useAuthStore = defineStore('auth', () => {
     isAuthenticated,
     isAdmin,
     isLector,
+    mustChangePassword,
     displayName,
     roleLabel,
     fetchProfile,
     fetchSession,
     login,
+    changePassword,
     logout,
   }
 })
