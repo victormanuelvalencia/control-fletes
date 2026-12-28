@@ -59,29 +59,40 @@ describe('5. Módulo de Mantenimientos', () => {
     expect(select.textContent).not.toContain('Mack')
   })
 
-  it('ordena descendentemente por fecha_programada y maneja búsqueda con y sin resultados', async () => {
+  it('ordena ascendentemente por fecha_programada con desempate created_at ascendente y maneja búsqueda con y sin resultados', async () => {
     let mantQuery = null
-    // Se envían desordenados para verificar tanto el .order() a Supabase como el orden descendente en pantalla
+    // Se envían desordenados y con empate en fecha_programada para verificar .order() y orden en pantalla
     const rawItems = [
-      {
-        id: 'm-old',
-        fecha_programada: '2026-10-05',
-        camion_id: 'c1',
-        descripcion: 'Revisión de frenos traseros',
-        camiones: { placa: 'ABC-123' },
-      },
       {
         id: 'm-newest',
         fecha_programada: '2026-12-28',
+        created_at: '2026-10-01T10:00:00Z',
         camion_id: 'c2',
         descripcion: 'Cambio de aceite sintético',
         camiones: { placa: 'XYZ-987' },
       },
       {
+        id: 'm-tie-second',
+        fecha_programada: '2026-10-05',
+        created_at: '2026-10-01T14:30:00Z',
+        camion_id: 'c2',
+        descripcion: 'Revisión de luces y sistema eléctrico',
+        camiones: { placa: 'XYZ-987' },
+      },
+      {
         id: 'm-mid',
         fecha_programada: '2026-11-14',
+        created_at: '2026-10-01T12:00:00Z',
         camion_id: 'c1',
         descripcion: 'Alineación y balanceo',
+        camiones: { placa: 'ABC-123' },
+      },
+      {
+        id: 'm-tie-first',
+        fecha_programada: '2026-10-05',
+        created_at: '2026-10-01T08:15:00Z',
+        camion_id: 'c1',
+        descripcion: 'Revisión de frenos traseros',
         camiones: { placa: 'ABC-123' },
       },
     ]
@@ -102,13 +113,19 @@ describe('5. Módulo de Mantenimientos', () => {
     const wrapper = mount(MantenimientosView, { global: { plugins: [pinia] } })
     await flushPromises()
 
-    expect(mantQuery.calls.order[0]).toEqual(['fecha_programada', { ascending: false }])
+    expect(mantQuery.calls.order).toEqual([
+      ['fecha_programada', { ascending: true }],
+      ['created_at', { ascending: true }],
+    ])
 
     const rows = wrapper.findAll('tbody tr')
-    expect(rows).toHaveLength(3)
-    expect(rows[0].text()).toContain('28/12/2026')
-    expect(rows[1].text()).toContain('14/11/2026')
-    expect(rows[2].text()).toContain('05/10/2026')
+    expect(rows).toHaveLength(4)
+    expect(rows[0].text()).toContain('05/10/2026')
+    expect(rows[0].text()).toContain('Revisión de frenos traseros')
+    expect(rows[1].text()).toContain('05/10/2026')
+    expect(rows[1].text()).toContain('Revisión de luces y sistema eléctrico')
+    expect(rows[2].text()).toContain('14/11/2026')
+    expect(rows[3].text()).toContain('28/12/2026')
 
     // Búsqueda por descripción
     const searchInput = wrapper.find('input[aria-label="Buscar mantenimientos por placa o descripción"]')
@@ -123,7 +140,7 @@ describe('5. Módulo de Mantenimientos', () => {
 
     const clearBtn = wrapper.findAll('button').find((b) => b.text().includes('Limpiar búsqueda'))
     await clearBtn.trigger('click')
-    expect(wrapper.findAll('tbody tr')).toHaveLength(3)
+    expect(wrapper.findAll('tbody tr')).toHaveLength(4)
   })
 
   it('permite editar y eliminar mantenimientos correctamente', async () => {

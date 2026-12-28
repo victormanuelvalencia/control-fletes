@@ -34,10 +34,36 @@ const selectedMantenimiento = ref(null)
 const isDeleteModalOpen = ref(false)
 const mantenimientoToDelete = ref(null)
 
+function compareCreatedAtAsc(rawA, rawB) {
+  const strA = String(rawA || '').trim()
+  const strB = String(rawB || '').trim()
+  if (!strA && !strB) return 0
+  if (!strA) return 1
+  if (!strB) return -1
+
+  const timeA = Date.parse(strA)
+  const timeB = Date.parse(strB)
+  if (Number.isFinite(timeA) && Number.isFinite(timeB) && timeA !== timeB) {
+    return timeA - timeB
+  }
+
+  if (strA === strB) return 0
+  return strA < strB ? -1 : 1
+}
+
 const sortedMantenimientos = computed(() =>
-  [...mantenimientos.value].sort((a, b) =>
-    String(b?.fecha_programada || '').localeCompare(String(a?.fecha_programada || ''))
-  )
+  [...mantenimientos.value].sort((a, b) => {
+    const fechaA = String(a?.fecha_programada || '').trim().slice(0, 10)
+    const fechaB = String(b?.fecha_programada || '').trim().slice(0, 10)
+
+    if (fechaA !== fechaB) {
+      if (!fechaA) return 1
+      if (!fechaB) return -1
+      return fechaA < fechaB ? -1 : 1
+    }
+
+    return compareCreatedAtAsc(a?.created_at, b?.created_at)
+  })
 )
 
 const filteredMantenimientos = computed(() => {
@@ -62,8 +88,9 @@ async function fetchMantenimientos() {
   try {
     const { data, error } = await supabase
       .from('mantenimientos')
-      .select('id, fecha_programada, camion_id, descripcion, camiones(placa)')
-      .order('fecha_programada', { ascending: false })
+      .select('id, fecha_programada, camion_id, descripcion, created_at, camiones(placa)')
+      .order('fecha_programada', { ascending: true })
+      .order('created_at', { ascending: true })
 
     if (error) {
       throw error

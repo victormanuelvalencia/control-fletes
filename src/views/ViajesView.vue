@@ -28,6 +28,7 @@ import {
   computeViajesTotals,
   exportViajesToExcel,
   exportViajesToPDF,
+  sortViajesDesc,
 } from '@/utils/viajesExport'
 
 const authStore = useAuthStore()
@@ -48,11 +49,13 @@ const selectedViaje = ref(null)
 const isDeleteModalOpen = ref(false)
 const viajeToDelete = ref(null)
 
+const sortedViajes = computed(() => sortViajesDesc(viajes.value))
+
 const filteredViajes = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
-  if (!query) return viajes.value
+  if (!query) return sortedViajes.value
 
-  return viajes.value.filter((viaje) => {
+  return sortedViajes.value.filter((viaje) => {
     const manifiesto = String(viaje.numero_manifiesto || '').toLowerCase()
     const placa = getViajePlaca(viaje).toLowerCase()
     return manifiesto.includes(query) || placa.includes(query)

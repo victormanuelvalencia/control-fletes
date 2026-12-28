@@ -317,4 +317,79 @@ describe('4. Módulo de Viajes y Exportaciones', () => {
     expect(resPdfNull.totals).toEqual({ flete: 0, gastos: 0, utilidad: 0 })
     expect(computeViajesTotals([])).toEqual({ flete: 0, gastos: 0, utilidad: 0 })
   })
+
+  it('ordena viajes por fecha descendente con desempate created_at descendente en tabla, Excel y PDF', async () => {
+    let viajesQuery = null
+    const unorderedViajes = [
+      {
+        id: 'v-older',
+        fecha: '2026-12-18',
+        created_at: '2026-12-18T15:00:00Z',
+        numero_manifiesto: 'MAN-010',
+        camion_id: 'c1',
+        flete: 1000000,
+        gastos: 300000,
+        utilidad: 700000,
+        camiones: { placa: 'ABC-123' },
+      },
+      {
+        id: 'v-same-day-older',
+        fecha: '2026-12-25',
+        created_at: '2026-12-25T08:00:00Z',
+        numero_manifiesto: 'MAN-020',
+        camion_id: 'c1',
+        flete: 1200000,
+        gastos: 400000,
+        utilidad: 800000,
+        camiones: { placa: 'ABC-123' },
+      },
+      {
+        id: 'v-same-day-newer',
+        fecha: '2026-12-25',
+        created_at: '2026-12-25T19:30:00Z',
+        numero_manifiesto: 'MAN-021',
+        camion_id: 'c2',
+        flete: 1500000,
+        gastos: 500000,
+        utilidad: 1000000,
+        camiones: { placa: 'XYZ-987' },
+      },
+    ]
+
+    mockViajesDb.tables.viajes = () => {
+      viajesQuery = createQueryMock({ data: unorderedViajes, error: null })
+      return viajesQuery
+    }
+    mockViajesDb.tables.camiones = () =>
+      createQueryMock({ data: [{ id: 'c1', placa: 'ABC-123' }], error: null })
+
+    const wrapper = mount(ViajesView, { global: { plugins: [pinia] } })
+    await flushPromises()
+
+    expect(viajesQuery.calls.order).toEqual([
+      ['fecha', { ascending: false }],
+      ['created_at', { ascending: false }],
+    ])
+
+    const rows = wrapper.findAll('tbody tr')
+    expect(rows).toHaveLength(3)
+    expect(rows[0].text()).toContain('MAN-021')
+    expect(rows[1].text()).toContain('MAN-020')
+    expect(rows[2].text()).toContain('MAN-010')
+
+    // Verificar que exportaciones directas a Excel y PDF respeten el mismo orden incluso si reciben un arreglo desordenado
+    await exportViajesToExcel(unorderedViajes)
+    await exportViajesToPDF(unorderedViajes)
+
+    const ws = mockViajesDb.writtenWorkbooks[0].workbook.Sheets.Viajes
+    const excelRows = XLSX.utils.sheet_to_json(ws, { header: 1 })
+    const manifiestosExcel = excelRows
+      .filter((r) => typeof r[1] === 'string' && r[1].startsWith('MAN-'))
+      .map((r) => r[1])
+    expect(manifiestosExcel).toEqual(['MAN-021', 'MAN-020', 'MAN-010'])
+
+    const pdfDoc = mockViajesDb.savedPdfs[0].doc
+    const pdfBody = pdfDoc.lastAutoTable.body.map((r) => r.raw[1])
+    expect(pdfBody).toEqual(['MAN-021', 'MAN-020', 'MAN-010'])
+  })
 })

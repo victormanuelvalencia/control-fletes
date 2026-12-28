@@ -8,6 +8,40 @@ import {
   roundCurrency,
 } from '@/utils/formatters'
 
+function compareCreatedAtDesc(rawA, rawB) {
+  const strA = String(rawA || '').trim()
+  const strB = String(rawB || '').trim()
+  if (!strA && !strB) return 0
+  if (!strA) return 1
+  if (!strB) return -1
+
+  const timeA = Date.parse(strA)
+  const timeB = Date.parse(strB)
+  if (Number.isFinite(timeA) && Number.isFinite(timeB) && timeA !== timeB) {
+    return timeB - timeA
+  }
+
+  if (strA === strB) return 0
+  return strB < strA ? -1 : 1
+}
+
+export function sortViajesDesc(viajes = []) {
+  if (!Array.isArray(viajes)) return []
+
+  return [...viajes].sort((a, b) => {
+    const fechaA = String(a?.fecha || '').trim().slice(0, 10)
+    const fechaB = String(b?.fecha || '').trim().slice(0, 10)
+
+    if (fechaA !== fechaB) {
+      if (!fechaA) return 1
+      if (!fechaB) return -1
+      return fechaB < fechaA ? -1 : 1
+    }
+
+    return compareCreatedAtDesc(a?.created_at, b?.created_at)
+  })
+}
+
 export function computeViajesTotals(viajes = []) {
   const safeViajes = Array.isArray(viajes) ? viajes : []
   const raw = safeViajes.reduce(
@@ -35,7 +69,7 @@ export function computeViajesTotals(viajes = []) {
 
 export async function exportViajesToExcel(viajes = [], { searchQuery = '' } = {}) {
   const XLSX = await import('xlsx')
-  const safeViajes = Array.isArray(viajes) ? viajes : []
+  const safeViajes = sortViajesDesc(viajes)
   const now = new Date()
   const fechaGeneracion = formatDateTimeNow(now)
   const trimmedFilter = String(searchQuery || '').trim()
@@ -127,7 +161,7 @@ export async function exportViajesToPDF(viajes = [], { searchQuery = '' } = {}) 
     import('jspdf-autotable'),
   ])
 
-  const safeViajes = Array.isArray(viajes) ? viajes : []
+  const safeViajes = sortViajesDesc(viajes)
   const now = new Date()
   const fechaGeneracion = formatDateTimeNow(now)
   const trimmedFilter = String(searchQuery || '').trim()

@@ -146,7 +146,7 @@ async function handleSubmit() {
         .from('mantenimientos')
         .update(payload)
         .eq('id', props.mantenimiento.id)
-        .select('id, fecha_programada, camion_id, descripcion, camiones(placa)')
+        .select('id, fecha_programada, camion_id, descripcion, created_at, camiones(placa)')
         .single()
 
       if (error) {
@@ -160,7 +160,7 @@ async function handleSubmit() {
       const { data, error } = await supabase
         .from('mantenimientos')
         .insert(payload)
-        .select('id, fecha_programada, camion_id, descripcion, camiones(placa)')
+        .select('id, fecha_programada, camion_id, descripcion, created_at, camiones(placa)')
         .single()
 
       if (error) {
