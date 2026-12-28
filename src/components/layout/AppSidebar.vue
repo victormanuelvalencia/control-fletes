@@ -1,6 +1,8 @@
 <script setup>
 import { BarChart3, Route, Truck, Users, Wrench, X } from 'lucide-vue-next'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
 defineProps({
   open: {
@@ -12,14 +14,19 @@ defineProps({
 const emit = defineEmits(['close'])
 
 const route = useRoute()
+const authStore = useAuthStore()
 
-const navigation = [
+const allNavigation = [
   { name: 'Camiones', to: '/camiones', icon: Truck },
   { name: 'Viajes', to: '/viajes', icon: Route },
   { name: 'Mantenimientos', to: '/mantenimientos', icon: Wrench },
   { name: 'Reportes', to: '/reportes', icon: BarChart3 },
-  { name: 'Usuarios', to: '/usuarios', icon: Users },
+  { name: 'Usuarios', to: '/usuarios', icon: Users, requiresAdmin: true },
 ]
+
+const navigation = computed(() =>
+  allNavigation.filter((item) => !item.requiresAdmin || authStore.isAdmin)
+)
 
 function isActive(path) {
   return route.path === path || route.path.startsWith(`${path}/`)
