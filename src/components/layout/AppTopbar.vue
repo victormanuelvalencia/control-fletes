@@ -29,7 +29,7 @@ async function handleLogout() {
 </script>
 
 <template>
-  <header class="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-zinc-200 bg-white px-4 dark:border-zinc-800 dark:bg-zinc-900 sm:px-6 lg:px-8">
+  <header class="sticky top-0 z-30 flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-zinc-200 bg-white px-4 py-2 dark:border-zinc-800 dark:bg-zinc-900 sm:px-6 lg:px-8">
     <div class="flex min-w-0 items-center gap-3">
       <button
         type="button"
@@ -45,15 +45,14 @@ async function handleLogout() {
       </h1>
     </div>
 
-    <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+    <div class="flex min-w-0 items-center gap-2 sm:shrink-0 sm:gap-3">
       <div
         v-if="authStore.isAuthenticated"
-        class="flex items-center gap-2.5 border-r border-zinc-200 pr-2 dark:border-zinc-800 sm:pr-3"
+        class="flex min-w-0 items-center gap-2.5 border-r border-zinc-200 pr-2 dark:border-zinc-800 sm:pr-3"
       >
-        <div class="flex flex-col items-end leading-tight">
+        <div class="flex min-w-0 flex-col items-end leading-tight">
           <span
-            class="max-w-[115px] truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100 sm:max-w-[180px] sm:text-sm"
-            :title="authStore.displayName"
+            class="break-words text-right text-xs font-semibold text-zinc-900 dark:text-zinc-100 sm:whitespace-nowrap sm:text-sm"
           >
             {{ authStore.displayName }}
           </span>
@@ -72,20 +71,20 @@ async function handleLogout() {
 
       <button
         type="button"
-        class="inline-flex h-9 items-center gap-2 rounded-md border border-zinc-200 bg-white px-2.5 text-sm font-medium text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark sm:px-3"
+        class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
         :aria-label="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+        :title="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
         @click="toggleTheme"
       >
         <Sun v-if="isDark" class="h-4 w-4 text-brand-dark" />
         <Moon v-else class="h-4 w-4 text-brand-light" />
-        <span class="hidden md:inline">{{ isDark ? 'Claro' : 'Oscuro' }}</span>
       </button>
 
       <button
         v-if="authStore.isAuthenticated"
         type="button"
         :disabled="loggingOut"
-        class="inline-flex h-9 items-center gap-2 rounded-md border border-zinc-200 bg-white px-2.5 text-sm font-medium text-zinc-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-400 sm:px-3"
+        class="inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-zinc-200 bg-white px-2.5 text-sm font-medium text-zinc-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-400 sm:px-3"
         aria-label="Cerrar sesión"
         title="Cerrar sesión"
         @click="handleLogout"

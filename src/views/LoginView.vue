@@ -69,13 +69,13 @@ async function handleSubmit() {
     <div class="absolute right-4 top-4 sm:right-6 sm:top-6">
       <button
         type="button"
-        class="inline-flex h-9 items-center gap-2 rounded-md border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
+        class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
         :aria-label="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+        :title="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
         @click="toggleTheme"
       >
         <Sun v-if="isDark" class="h-4 w-4 text-brand-dark" />
         <Moon v-else class="h-4 w-4 text-brand-light" />
-        <span class="hidden sm:inline">{{ isDark ? 'Claro' : 'Oscuro' }}</span>
       </button>
     </div>
 
