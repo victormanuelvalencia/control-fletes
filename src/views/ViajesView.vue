@@ -740,6 +740,7 @@ onMounted(() => {
       :open="isFormModalOpen"
       :viaje="selectedViaje"
       :camiones="camiones"
+      :existing-viajes="viajes"
       @close="closeFormModal"
       @saved="handleViajeSaved"
     />

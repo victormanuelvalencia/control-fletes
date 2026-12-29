@@ -485,4 +485,114 @@ describe('4. Módulo de Viajes y Exportaciones', () => {
     expect(wrapper.findAll('tbody tr')).toHaveLength(5)
     expect(wrapper.text()).toContain('Página 2 de 2')
   })
+
+  it('impide registrar o editar un viaje con número de manifiesto duplicado (validación local y error 23505 de Supabase)', async () => {
+    let dbCalls = 0
+    mockViajesDb.tables.viajes = () =>
+      createQueryMock(() => {
+        dbCalls += 1
+        return {
+          data: null,
+          error: {
+            code: '23505',
+            message: 'duplicate key value violates unique constraint "viajes_numero_manifiesto_unique_idx"',
+          },
+        }
+      })
+
+    const existingViajes = [
+      { id: 'v-1', numero_manifiesto: 'MAN-2026-001' },
+      { id: 'v-2', numero_manifiesto: 'MAN-2026-002' },
+    ]
+
+    const setField = (selector, val) => {
+      const el = document.body.querySelector(selector)
+      el.value = val
+      el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input'))
+    }
+    const submitForm = async () => {
+      document.body
+        .querySelector('form')
+        .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+      await flushPromises()
+    }
+
+    // 1. Duplicado detectado en cliente (insensible a mayúsculas y espacios)
+    const createModal = mount(ViajeModal, {
+      props: {
+        open: true,
+        camiones: [{ id: 'c-1', placa: 'ABC-123' }],
+        existingViajes,
+      },
+      global: { plugins: [pinia] },
+    })
+    await flushPromises()
+
+    setField('#viaje-fecha', '2026-12-29')
+    setField('#viaje-manifiesto', '  man-2026-001  ')
+    setField('#viaje-camion', 'c-1')
+    setField('#viaje-flete', '1000000')
+    setField('#viaje-gastos', '200000')
+    await submitForm()
+
+    expect(document.body.textContent).toContain(
+      'Ya existe un viaje registrado con este número de manifiesto.'
+    )
+    expect(dbCalls).toBe(0)
+
+    // 2. Duplicado rechazado por PostgreSQL (código 23505) cuando no estaba en caché local
+    setField('#viaje-manifiesto', 'MAN-2026-999')
+    await submitForm()
+
+    expect(dbCalls).toBe(1)
+    expect(document.body.textContent).toContain(
+      'Ya existe un viaje registrado con este número de manifiesto.'
+    )
+    createModal.unmount()
+
+    // 3. Al editar un viaje manteniendo su propio manifiesto sí permite guardar
+    let updateCalled = false
+    mockViajesDb.tables.viajes = () =>
+      createQueryMock(() => {
+        updateCalled = true
+        return {
+          data: {
+            id: 'v-1',
+            fecha: '2026-12-29',
+            numero_manifiesto: 'MAN-2026-001',
+            camion_id: 'c-1',
+            flete: 1200000,
+            gastos: 200000,
+            utilidad: 1000000,
+            camiones: { placa: 'ABC-123' },
+          },
+          error: null,
+        }
+      })
+
+    const editModal = mount(ViajeModal, {
+      props: {
+        open: true,
+        viaje: {
+          id: 'v-1',
+          fecha: '2026-12-29',
+          numero_manifiesto: 'MAN-2026-001',
+          camion_id: 'c-1',
+          flete: 1000000,
+          gastos: 200000,
+        },
+        camiones: [{ id: 'c-1', placa: 'ABC-123' }],
+        existingViajes,
+      },
+      global: { plugins: [pinia] },
+    })
+    await flushPromises()
+
+    setField('#viaje-flete', '1200000')
+    await submitForm()
+
+    expect(updateCalled).toBe(true)
+    expect(editModal.emitted('saved')).toHaveLength(1)
+    editModal.unmount()
+  })
 })

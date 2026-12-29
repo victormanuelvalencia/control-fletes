@@ -18,6 +18,10 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  existingViajes: {
+    type: Array,
+    default: () => [],
+  },
 })
 
 const emit = defineEmits(['close', 'saved'])
@@ -154,6 +158,17 @@ async function handleSubmit() {
 
   if (!numeroManifiesto) {
     errorMessage.value = 'El número de manifiesto es obligatorio.'
+    return
+  }
+
+  const normalizedManifiesto = numeroManifiesto.toLowerCase()
+  const isDuplicateLocal = props.existingViajes.some((existing) => {
+    if (isEditing.value && existing?.id === props.viaje?.id) return false
+    return String(existing?.numero_manifiesto || '').trim().toLowerCase() === normalizedManifiesto
+  })
+
+  if (isDuplicateLocal) {
+    errorMessage.value = 'Ya existe un viaje registrado con este número de manifiesto.'
     return
   }
 
