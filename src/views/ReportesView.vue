@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import ActionTooltip from '@/components/common/ActionTooltip.vue'
 import { supabase } from '@/services/supabase'
 import { formatCOP, formatDate, getTodayDateInputValue } from '@/utils/formatters'
 import {
@@ -329,41 +330,43 @@ onMounted(() => {
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          :disabled="!canExport || exportingExcel"
-          class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300"
-          title="Exportar reporte actual a Excel"
-          aria-label="Exportar reporte actual a Excel"
-          @click="handleExportExcel"
-        >
-          <Loader2 v-if="exportingExcel" class="h-4 w-4 animate-spin" />
-          <FileSpreadsheet v-else class="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-        </button>
+        <ActionTooltip text="Exportar a Excel">
+          <button
+            type="button"
+            :disabled="!canExport || exportingExcel"
+            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300"
+            aria-label="Exportar reporte actual a Excel"
+            @click="handleExportExcel"
+          >
+            <Loader2 v-if="exportingExcel" class="h-4 w-4 animate-spin" />
+            <FileSpreadsheet v-else class="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+          </button>
+        </ActionTooltip>
 
-        <button
-          type="button"
-          :disabled="!canExport || exportingPdf"
-          class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
-          title="Exportar reporte actual a PDF"
-          aria-label="Exportar reporte actual a PDF"
-          @click="handleExportPDF"
-        >
-          <Loader2 v-if="exportingPdf" class="h-4 w-4 animate-spin" />
-          <FileText v-else class="h-4 w-4 text-red-600 dark:text-red-400" />
-        </button>
+        <ActionTooltip text="Exportar a PDF">
+          <button
+            type="button"
+            :disabled="!canExport || exportingPdf"
+            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+            aria-label="Exportar reporte actual a PDF"
+            @click="handleExportPDF"
+          >
+            <Loader2 v-if="exportingPdf" class="h-4 w-4 animate-spin" />
+            <FileText v-else class="h-4 w-4 text-red-600 dark:text-red-400" />
+          </button>
+        </ActionTooltip>
 
-        <button
-          type="button"
-          :disabled="!canRefresh"
-          class="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-          title="Actualizar reporte"
-          aria-label="Actualizar reporte actual"
-          @click="handleRefresh"
-        >
-          <RefreshCw :class="['h-4 w-4', activeState.loading ? 'animate-spin' : '']" />
-          <span class="sr-only sm:not-sr-only">Actualizar</span>
-        </button>
+        <ActionTooltip text="Actualizar">
+          <button
+            type="button"
+            :disabled="!canRefresh"
+            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            aria-label="Actualizar reporte actual"
+            @click="handleRefresh"
+          >
+            <RefreshCw :class="['h-4 w-4', activeState.loading ? 'animate-spin' : '']" />
+          </button>
+        </ActionTooltip>
       </div>
     </div>
 
@@ -533,15 +536,17 @@ onMounted(() => {
               />
             </div>
 
-            <button
-              type="submit"
-              :disabled="rangeState.loading"
-              class="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-brand-light px-4 text-sm font-medium text-white transition-colors hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-brand-dark dark:text-zinc-950 dark:hover:bg-teal-400"
-            >
-              <Loader2 v-if="rangeState.loading" class="h-4 w-4 animate-spin" />
-              <Search v-else class="h-4 w-4" />
-              <span>{{ rangeState.loading ? 'Consultando...' : 'Consultar' }}</span>
-            </button>
+            <ActionTooltip :text="rangeState.loading ? 'Consultando...' : 'Consultar'">
+              <button
+                type="submit"
+                :disabled="rangeState.loading"
+                aria-label="Consultar reporte por rango de fechas"
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-light text-white transition-colors hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-brand-dark dark:text-zinc-950 dark:hover:bg-teal-400"
+              >
+                <Loader2 v-if="rangeState.loading" class="h-4 w-4 animate-spin" />
+                <Search v-else class="h-4 w-4" />
+              </button>
+            </ActionTooltip>
 
             <div
               v-if="rangeState.hasConsulted && !rangeState.loading && !rangeState.error"

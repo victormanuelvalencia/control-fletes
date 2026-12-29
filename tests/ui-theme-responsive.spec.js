@@ -20,6 +20,7 @@ vi.mock('@/services/supabase', () => ({
   },
 }))
 
+import ActionTooltip from '@/components/common/ActionTooltip.vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import { useTheme } from '@/composables/useTheme'
 import { useAuthStore } from '@/stores/auth'
@@ -220,5 +221,29 @@ describe('7. UI, Responsive y Tema (Claro / Oscuro / Drawer Móvil)', () => {
         expect(content, `Modal en ${file} debe usar w-full con max-w`).toMatch(/w-full max-w-/)
       }
     }
+  })
+
+  it('ActionTooltip oculta el nombre por defecto y lo muestra al pasar el cursor encima', async () => {
+    const wrapper = mount(ActionTooltip, {
+      props: { text: 'Nuevo Camión' },
+      slots: {
+        default: '<button type="button" aria-label="Nuevo Camión">+</button>',
+      },
+    })
+
+    expect(document.body.querySelector('[role="tooltip"]')).toBeNull()
+
+    await wrapper.find('span').trigger('mouseenter')
+    await flushPromises()
+
+    const tooltip = document.body.querySelector('[role="tooltip"]')
+    expect(tooltip).not.toBeNull()
+    expect(tooltip.textContent.trim()).toBe('Nuevo Camión')
+
+    await wrapper.find('span').trigger('mouseleave')
+    await flushPromises()
+
+    expect(document.body.querySelector('[role="tooltip"]')).toBeNull()
+    wrapper.unmount()
   })
 })

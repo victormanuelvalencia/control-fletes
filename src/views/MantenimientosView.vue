@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
+import ActionTooltip from '@/components/common/ActionTooltip.vue'
 import DeleteMantenimientoModal from '@/components/mantenimientos/DeleteMantenimientoModal.vue'
 import MantenimientoModal from '@/components/mantenimientos/MantenimientoModal.vue'
 import { supabase } from '@/services/supabase'
@@ -297,27 +298,28 @@ onMounted(() => {
         </div>
 
         <div class="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            :disabled="loading"
-            class="inline-flex h-9 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-            title="Actualizar lista"
-            aria-label="Actualizar lista de mantenimientos"
-            @click="handleRefresh"
-          >
-            <RefreshCw :class="['h-4 w-4', loading ? 'animate-spin' : '']" />
-            <span class="hidden sm:inline">Actualizar</span>
-          </button>
+          <ActionTooltip text="Actualizar">
+            <button
+              type="button"
+              :disabled="loading"
+              class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              aria-label="Actualizar lista de mantenimientos"
+              @click="handleRefresh"
+            >
+              <RefreshCw :class="['h-4 w-4', loading ? 'animate-spin' : '']" />
+            </button>
+          </ActionTooltip>
 
-          <button
-            v-if="authStore.isAdmin"
-            type="button"
-            class="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand-light px-3.5 text-sm font-medium text-white transition-colors hover:bg-teal-800 dark:bg-brand-dark dark:text-zinc-950 dark:hover:bg-teal-400 sm:flex-none"
-            @click="openCreateModal"
-          >
-            <Plus class="h-4 w-4" />
-            <span>Programar Mantenimiento</span>
-          </button>
+          <ActionTooltip v-if="authStore.isAdmin" text="Programar Mantenimiento">
+            <button
+              type="button"
+              class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-light text-white transition-colors hover:bg-teal-800 dark:bg-brand-dark dark:text-zinc-950 dark:hover:bg-teal-400"
+              aria-label="Programar Mantenimiento"
+              @click="openCreateModal"
+            >
+              <Plus class="h-4 w-4" />
+            </button>
+          </ActionTooltip>
         </div>
       </div>
     </div>
@@ -383,15 +385,16 @@ onMounted(() => {
         >
           <Wrench class="h-8 w-8 text-slate-300 dark:text-zinc-700" />
           <p class="text-sm">No hay mantenimientos programados en el sistema.</p>
-          <button
-            v-if="authStore.isAdmin"
-            type="button"
-            class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-brand-light px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-teal-800 dark:bg-brand-dark dark:text-zinc-950 dark:hover:bg-teal-400"
-            @click="openCreateModal"
-          >
-            <Plus class="h-4 w-4" />
-            <span>Programar Mantenimiento</span>
-          </button>
+          <ActionTooltip v-if="authStore.isAdmin" text="Programar Mantenimiento">
+            <button
+              type="button"
+              class="mt-2 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-brand-light text-white transition-colors hover:bg-teal-800 dark:bg-brand-dark dark:text-zinc-950 dark:hover:bg-teal-400"
+              aria-label="Programar Mantenimiento"
+              @click="openCreateModal"
+            >
+              <Plus class="h-4 w-4" />
+            </button>
+          </ActionTooltip>
         </div>
 
         <!-- Sin coincidencias en búsqueda -->
@@ -468,25 +471,27 @@ onMounted(() => {
                     class="whitespace-nowrap py-3.5 pl-4 pr-1 text-right align-top"
                   >
                     <div class="inline-flex items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
-                        :aria-label="`Editar mantenimiento del camión ${getCamionPlaca(mantenimiento)}`"
-                        @click="openEditModal(mantenimiento)"
-                      >
-                        <Pencil class="h-3.5 w-3.5" />
-                        <span>Editar</span>
-                      </button>
+                      <ActionTooltip text="Editar">
+                        <button
+                          type="button"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
+                          :aria-label="`Editar mantenimiento del camión ${getCamionPlaca(mantenimiento)}`"
+                          @click="openEditModal(mantenimiento)"
+                        >
+                          <Pencil class="h-3.5 w-3.5" />
+                        </button>
+                      </ActionTooltip>
 
-                      <button
-                        type="button"
-                        class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-red-400 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
-                        :aria-label="`Eliminar mantenimiento del camión ${getCamionPlaca(mantenimiento)}`"
-                        @click="openDeleteModal(mantenimiento)"
-                      >
-                        <Trash2 class="h-3.5 w-3.5" />
-                        <span>Eliminar</span>
-                      </button>
+                      <ActionTooltip text="Eliminar">
+                        <button
+                          type="button"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-red-400 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                          :aria-label="`Eliminar mantenimiento del camión ${getCamionPlaca(mantenimiento)}`"
+                          @click="openDeleteModal(mantenimiento)"
+                        >
+                          <Trash2 class="h-3.5 w-3.5" />
+                        </button>
+                      </ActionTooltip>
                     </div>
                   </td>
                 </tr>
@@ -520,25 +525,27 @@ onMounted(() => {
                 v-if="authStore.isAdmin"
                 class="mt-3 flex items-center justify-end gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800"
               >
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
-                  :aria-label="`Editar mantenimiento del camión ${getCamionPlaca(mantenimiento)}`"
-                  @click="openEditModal(mantenimiento)"
-                >
-                  <Pencil class="h-3.5 w-3.5" />
-                  <span>Editar</span>
-                </button>
+                <ActionTooltip text="Editar">
+                  <button
+                    type="button"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
+                    :aria-label="`Editar mantenimiento del camión ${getCamionPlaca(mantenimiento)}`"
+                    @click="openEditModal(mantenimiento)"
+                  >
+                    <Pencil class="h-3.5 w-3.5" />
+                  </button>
+                </ActionTooltip>
 
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-red-400 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
-                  :aria-label="`Eliminar mantenimiento del camión ${getCamionPlaca(mantenimiento)}`"
-                  @click="openDeleteModal(mantenimiento)"
-                >
-                  <Trash2 class="h-3.5 w-3.5" />
-                  <span>Eliminar</span>
-                </button>
+                <ActionTooltip text="Eliminar">
+                  <button
+                    type="button"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-red-400 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                    :aria-label="`Eliminar mantenimiento del camión ${getCamionPlaca(mantenimiento)}`"
+                    @click="openDeleteModal(mantenimiento)"
+                  >
+                    <Trash2 class="h-3.5 w-3.5" />
+                  </button>
+                </ActionTooltip>
               </div>
             </div>
           </div>
@@ -554,31 +561,33 @@ onMounted(() => {
             </span>
 
             <div class="flex items-center gap-2">
-              <button
-                type="button"
-                :disabled="currentPage <= 1"
-                class="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                aria-label="Página anterior de mantenimientos"
-                @click="goToPage(currentPage - 1)"
-              >
-                <ChevronLeft class="h-4 w-4" />
-                <span>Anterior</span>
-              </button>
+              <ActionTooltip text="Página anterior">
+                <button
+                  type="button"
+                  :disabled="currentPage <= 1"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  aria-label="Página anterior de mantenimientos"
+                  @click="goToPage(currentPage - 1)"
+                >
+                  <ChevronLeft class="h-4 w-4" />
+                </button>
+              </ActionTooltip>
 
               <span class="px-2 font-medium tabular-nums text-zinc-700 dark:text-zinc-300">
                 Página {{ currentPage }} de {{ totalPages }}
               </span>
 
-              <button
-                type="button"
-                :disabled="currentPage >= totalPages"
-                class="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                aria-label="Página siguiente de mantenimientos"
-                @click="goToPage(currentPage + 1)"
-              >
-                <span>Siguiente</span>
-                <ChevronRight class="h-4 w-4" />
-              </button>
+              <ActionTooltip text="Página siguiente">
+                <button
+                  type="button"
+                  :disabled="currentPage >= totalPages"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  aria-label="Página siguiente de mantenimientos"
+                  @click="goToPage(currentPage + 1)"
+                >
+                  <ChevronRight class="h-4 w-4" />
+                </button>
+              </ActionTooltip>
             </div>
           </nav>
         </template>

@@ -2,6 +2,7 @@
 import { ChevronDown, KeyRound, Loader2, LogOut, Menu, Moon, Sun, User } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import ActionTooltip from '@/components/common/ActionTooltip.vue'
 import { useTheme } from '@/composables/useTheme'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
@@ -99,16 +100,17 @@ async function handleLogout() {
     </div>
 
     <div class="flex min-w-0 items-center gap-2 sm:shrink-0 sm:gap-3">
-      <button
-        type="button"
-        class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
-        :aria-label="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
-        :title="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
-        @click="toggleTheme"
-      >
-        <Sun v-if="isDark" class="h-4 w-4 text-brand-dark" />
-        <Moon v-else class="h-4 w-4 text-brand-light" />
-      </button>
+      <ActionTooltip :text="isDark ? 'Modo claro' : 'Modo oscuro'">
+        <button
+          type="button"
+          class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
+          :aria-label="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+          @click="toggleTheme"
+        >
+          <Sun v-if="isDark" class="h-4 w-4 text-brand-dark" />
+          <Moon v-else class="h-4 w-4 text-brand-light" />
+        </button>
+      </ActionTooltip>
 
       <div
         v-if="authStore.isAuthenticated"

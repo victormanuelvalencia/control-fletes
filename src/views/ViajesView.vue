@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
+import ActionTooltip from '@/components/common/ActionTooltip.vue'
 import DeleteViajeModal from '@/components/viajes/DeleteViajeModal.vue'
 import ViajeModal from '@/components/viajes/ViajeModal.vue'
 import { supabase } from '@/services/supabase'
@@ -312,51 +313,54 @@ onMounted(() => {
         </div>
 
         <div class="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            :disabled="!canExport || exportingExcel"
-            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300"
-            title="Exportar viajes filtrados a Excel"
-            aria-label="Exportar viajes filtrados a Excel"
-            @click="handleExportExcel"
-          >
-            <Loader2 v-if="exportingExcel" class="h-4 w-4 animate-spin" />
-            <FileSpreadsheet v-else class="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          </button>
+          <ActionTooltip text="Exportar a Excel">
+            <button
+              type="button"
+              :disabled="!canExport || exportingExcel"
+              class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300"
+              aria-label="Exportar viajes filtrados a Excel"
+              @click="handleExportExcel"
+            >
+              <Loader2 v-if="exportingExcel" class="h-4 w-4 animate-spin" />
+              <FileSpreadsheet v-else class="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            </button>
+          </ActionTooltip>
 
-          <button
-            type="button"
-            :disabled="!canExport || exportingPdf"
-            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
-            title="Exportar viajes filtrados a PDF"
-            aria-label="Exportar viajes filtrados a PDF"
-            @click="handleExportPDF"
-          >
-            <Loader2 v-if="exportingPdf" class="h-4 w-4 animate-spin" />
-            <FileText v-else class="h-4 w-4 text-red-600 dark:text-red-400" />
-          </button>
+          <ActionTooltip text="Exportar a PDF">
+            <button
+              type="button"
+              :disabled="!canExport || exportingPdf"
+              class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+              aria-label="Exportar viajes filtrados a PDF"
+              @click="handleExportPDF"
+            >
+              <Loader2 v-if="exportingPdf" class="h-4 w-4 animate-spin" />
+              <FileText v-else class="h-4 w-4 text-red-600 dark:text-red-400" />
+            </button>
+          </ActionTooltip>
 
-          <button
-            type="button"
-            :disabled="loading"
-            class="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-            title="Actualizar lista"
-            aria-label="Actualizar lista de viajes"
-            @click="handleRefresh"
-          >
-            <RefreshCw :class="['h-4 w-4', loading ? 'animate-spin' : '']" />
-            <span class="hidden sm:inline">Actualizar</span>
-          </button>
+          <ActionTooltip text="Actualizar">
+            <button
+              type="button"
+              :disabled="loading"
+              class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              aria-label="Actualizar lista de viajes"
+              @click="handleRefresh"
+            >
+              <RefreshCw :class="['h-4 w-4', loading ? 'animate-spin' : '']" />
+            </button>
+          </ActionTooltip>
 
-          <button
-            v-if="authStore.isAdmin"
-            type="button"
-            class="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand-light px-3.5 text-sm font-medium text-white transition-colors hover:bg-teal-800 dark:bg-brand-dark dark:text-zinc-950 dark:hover:bg-teal-400 sm:flex-none"
-            @click="openCreateModal"
-          >
-            <Plus class="h-4 w-4" />
-            <span>Nuevo Viaje</span>
-          </button>
+          <ActionTooltip v-if="authStore.isAdmin" text="Nuevo Viaje">
+            <button
+              type="button"
+              class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-light text-white transition-colors hover:bg-teal-800 dark:bg-brand-dark dark:text-zinc-950 dark:hover:bg-teal-400"
+              aria-label="Nuevo Viaje"
+              @click="openCreateModal"
+            >
+              <Plus class="h-4 w-4" />
+            </button>
+          </ActionTooltip>
         </div>
       </div>
     </div>
@@ -422,15 +426,16 @@ onMounted(() => {
         >
           <Route class="h-8 w-8 text-slate-300 dark:text-zinc-700" />
           <p class="text-sm">No hay viajes registrados en el sistema.</p>
-          <button
-            v-if="authStore.isAdmin"
-            type="button"
-            class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-brand-light px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-teal-800 dark:bg-brand-dark dark:text-zinc-950 dark:hover:bg-teal-400"
-            @click="openCreateModal"
-          >
-            <Plus class="h-4 w-4" />
-            <span>Nuevo Viaje</span>
-          </button>
+          <ActionTooltip v-if="authStore.isAdmin" text="Nuevo Viaje">
+            <button
+              type="button"
+              class="mt-2 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-brand-light text-white transition-colors hover:bg-teal-800 dark:bg-brand-dark dark:text-zinc-950 dark:hover:bg-teal-400"
+              aria-label="Nuevo Viaje"
+              @click="openCreateModal"
+            >
+              <Plus class="h-4 w-4" />
+            </button>
+          </ActionTooltip>
         </div>
 
         <!-- Sin coincidencias en búsqueda -->
@@ -527,25 +532,27 @@ onMounted(() => {
                     class="whitespace-nowrap py-3.5 pl-4 pr-1 text-right"
                   >
                     <div class="inline-flex items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
-                        :aria-label="`Editar viaje ${viaje.numero_manifiesto}`"
-                        @click="openEditModal(viaje)"
-                      >
-                        <Pencil class="h-3.5 w-3.5" />
-                        <span>Editar</span>
-                      </button>
+                      <ActionTooltip text="Editar">
+                        <button
+                          type="button"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
+                          :aria-label="`Editar viaje ${viaje.numero_manifiesto}`"
+                          @click="openEditModal(viaje)"
+                        >
+                          <Pencil class="h-3.5 w-3.5" />
+                        </button>
+                      </ActionTooltip>
 
-                      <button
-                        type="button"
-                        class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-red-400 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
-                        :aria-label="`Eliminar viaje ${viaje.numero_manifiesto}`"
-                        @click="openDeleteModal(viaje)"
-                      >
-                        <Trash2 class="h-3.5 w-3.5" />
-                        <span>Eliminar</span>
-                      </button>
+                      <ActionTooltip text="Eliminar">
+                        <button
+                          type="button"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-red-400 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                          :aria-label="`Eliminar viaje ${viaje.numero_manifiesto}`"
+                          @click="openDeleteModal(viaje)"
+                        >
+                          <Trash2 class="h-3.5 w-3.5" />
+                        </button>
+                      </ActionTooltip>
                     </div>
                   </td>
                 </tr>
@@ -635,25 +642,27 @@ onMounted(() => {
                 v-if="authStore.isAdmin"
                 class="mt-3 flex items-center justify-end gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800"
               >
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
-                  :aria-label="`Editar viaje ${viaje.numero_manifiesto}`"
-                  @click="openEditModal(viaje)"
-                >
-                  <Pencil class="h-3.5 w-3.5" />
-                  <span>Editar</span>
-                </button>
+                <ActionTooltip text="Editar">
+                  <button
+                    type="button"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
+                    :aria-label="`Editar viaje ${viaje.numero_manifiesto}`"
+                    @click="openEditModal(viaje)"
+                  >
+                    <Pencil class="h-3.5 w-3.5" />
+                  </button>
+                </ActionTooltip>
 
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-red-400 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
-                  :aria-label="`Eliminar viaje ${viaje.numero_manifiesto}`"
-                  @click="openDeleteModal(viaje)"
-                >
-                  <Trash2 class="h-3.5 w-3.5" />
-                  <span>Eliminar</span>
-                </button>
+                <ActionTooltip text="Eliminar">
+                  <button
+                    type="button"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-red-400 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                    :aria-label="`Eliminar viaje ${viaje.numero_manifiesto}`"
+                    @click="openDeleteModal(viaje)"
+                  >
+                    <Trash2 class="h-3.5 w-3.5" />
+                  </button>
+                </ActionTooltip>
               </div>
             </div>
 
@@ -704,31 +713,33 @@ onMounted(() => {
             </span>
 
             <div class="flex items-center gap-2">
-              <button
-                type="button"
-                :disabled="currentPage <= 1"
-                class="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                aria-label="Página anterior de viajes"
-                @click="goToPage(currentPage - 1)"
-              >
-                <ChevronLeft class="h-4 w-4" />
-                <span>Anterior</span>
-              </button>
+              <ActionTooltip text="Página anterior">
+                <button
+                  type="button"
+                  :disabled="currentPage <= 1"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  aria-label="Página anterior de viajes"
+                  @click="goToPage(currentPage - 1)"
+                >
+                  <ChevronLeft class="h-4 w-4" />
+                </button>
+              </ActionTooltip>
 
               <span class="px-2 font-medium tabular-nums text-zinc-700 dark:text-zinc-300">
                 Página {{ currentPage }} de {{ totalPages }}
               </span>
 
-              <button
-                type="button"
-                :disabled="currentPage >= totalPages"
-                class="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                aria-label="Página siguiente de viajes"
-                @click="goToPage(currentPage + 1)"
-              >
-                <span>Siguiente</span>
-                <ChevronRight class="h-4 w-4" />
-              </button>
+              <ActionTooltip text="Página siguiente">
+                <button
+                  type="button"
+                  :disabled="currentPage >= totalPages"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                  aria-label="Página siguiente de viajes"
+                  @click="goToPage(currentPage + 1)"
+                >
+                  <ChevronRight class="h-4 w-4" />
+                </button>
+              </ActionTooltip>
             </div>
           </nav>
         </template>

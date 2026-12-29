@@ -1,6 +1,7 @@
 <script setup>
 import { AlertCircle, CheckCircle2, Loader2, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-vue-next'
 import { onMounted, ref, watch } from 'vue'
+import ActionTooltip from '@/components/common/ActionTooltip.vue'
 import PageSection from '@/components/common/PageSection.vue'
 import CreateUserModal from '@/components/usuarios/CreateUserModal.vue'
 import DeleteUserModal from '@/components/usuarios/DeleteUserModal.vue'
@@ -176,26 +177,28 @@ onMounted(() => {
     subtitle="Administración de cuentas, permisos y roles del sistema."
   >
     <template #actions>
-      <button
-        type="button"
-        :disabled="loading"
-        class="inline-flex h-9 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
-        title="Actualizar lista"
-        @click="fetchUsers"
-      >
-        <RefreshCw :class="['h-4 w-4', loading ? 'animate-spin' : '']" />
-        <span class="hidden sm:inline">Actualizar</span>
-      </button>
+      <ActionTooltip text="Actualizar">
+        <button
+          type="button"
+          :disabled="loading"
+          class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          aria-label="Actualizar lista de usuarios"
+          @click="fetchUsers"
+        >
+          <RefreshCw :class="['h-4 w-4', loading ? 'animate-spin' : '']" />
+        </button>
+      </ActionTooltip>
 
-      <button
-        v-if="authStore.isAdmin"
-        type="button"
-        class="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand-light px-3.5 text-sm font-medium text-white transition-colors hover:bg-teal-800 dark:bg-brand-dark dark:text-zinc-950 dark:hover:bg-teal-400"
-        @click="isCreateModalOpen = true"
-      >
-        <Plus class="h-4 w-4" />
-        <span>Nuevo Usuario</span>
-      </button>
+      <ActionTooltip v-if="authStore.isAdmin" text="Nuevo Usuario">
+        <button
+          type="button"
+          class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-light text-white transition-colors hover:bg-teal-800 dark:bg-brand-dark dark:text-zinc-950 dark:hover:bg-teal-400"
+          aria-label="Nuevo Usuario"
+          @click="isCreateModalOpen = true"
+        >
+          <Plus class="h-4 w-4" />
+        </button>
+      </ActionTooltip>
     </template>
 
     <div class="space-y-4">
@@ -315,28 +318,28 @@ onMounted(() => {
 
                 <td class="whitespace-nowrap py-3.5 pl-4 pr-1 text-right">
                   <div class="inline-flex items-center justify-end gap-2">
-                    <button
-                      v-if="isCurrentUser(usuario)"
-                      type="button"
-                      class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
-                      aria-label="Editar mi perfil"
-                      @click="uiStore.openEditProfileModal()"
-                    >
-                      <Pencil class="h-3.5 w-3.5" />
-                      <span>Editar</span>
-                    </button>
+                    <ActionTooltip v-if="isCurrentUser(usuario)" text="Editar">
+                      <button
+                        type="button"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
+                        aria-label="Editar mi perfil"
+                        @click="uiStore.openEditProfileModal()"
+                      >
+                        <Pencil class="h-3.5 w-3.5" />
+                      </button>
+                    </ActionTooltip>
 
-                    <button
-                      v-else-if="canDeleteUser(usuario)"
-                      type="button"
-                      :disabled="Boolean(updatingIds[usuario.id])"
-                      class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-red-400 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
-                      :aria-label="`Eliminar usuario ${usuario.nombre || usuario.email || 'usuario'}`"
-                      @click="openDeleteModal(usuario)"
-                    >
-                      <Trash2 class="h-3.5 w-3.5" />
-                      <span>Eliminar</span>
-                    </button>
+                    <ActionTooltip v-else-if="canDeleteUser(usuario)" text="Eliminar">
+                      <button
+                        type="button"
+                        :disabled="Boolean(updatingIds[usuario.id])"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-red-400 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                        :aria-label="`Eliminar usuario ${usuario.nombre || usuario.email || 'usuario'}`"
+                        @click="openDeleteModal(usuario)"
+                      >
+                        <Trash2 class="h-3.5 w-3.5" />
+                      </button>
+                    </ActionTooltip>
 
                     <span
                       v-else
@@ -406,28 +409,28 @@ onMounted(() => {
               v-if="isCurrentUser(usuario) || canDeleteUser(usuario)"
               class="mt-3 flex justify-end border-t border-zinc-200 pt-3 dark:border-zinc-800"
             >
-              <button
-                v-if="isCurrentUser(usuario)"
-                type="button"
-                class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
-                aria-label="Editar mi perfil"
-                @click="uiStore.openEditProfileModal()"
-              >
-                <Pencil class="h-3.5 w-3.5" />
-                <span>Editar perfil</span>
-              </button>
+              <ActionTooltip v-if="isCurrentUser(usuario)" text="Editar">
+                <button
+                  type="button"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
+                  aria-label="Editar mi perfil"
+                  @click="uiStore.openEditProfileModal()"
+                >
+                  <Pencil class="h-3.5 w-3.5" />
+                </button>
+              </ActionTooltip>
 
-              <button
-                v-else-if="canDeleteUser(usuario)"
-                type="button"
-                :disabled="Boolean(updatingIds[usuario.id])"
-                class="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-red-400 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
-                :aria-label="`Eliminar usuario ${usuario.nombre || usuario.email || 'usuario'}`"
-                @click="openDeleteModal(usuario)"
-              >
-                <Trash2 class="h-3.5 w-3.5" />
-                <span>Eliminar</span>
-              </button>
+              <ActionTooltip v-else-if="canDeleteUser(usuario)" text="Eliminar">
+                <button
+                  type="button"
+                  :disabled="Boolean(updatingIds[usuario.id])"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-red-400 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                  :aria-label="`Eliminar usuario ${usuario.nombre || usuario.email || 'usuario'}`"
+                  @click="openDeleteModal(usuario)"
+                >
+                  <Trash2 class="h-3.5 w-3.5" />
+                </button>
+              </ActionTooltip>
             </div>
           </div>
         </div>

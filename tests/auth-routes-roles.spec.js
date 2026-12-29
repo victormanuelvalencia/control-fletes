@@ -319,17 +319,17 @@ describe('1. Autenticación, Rutas y Roles', () => {
       const camionesWrapper = mount(CamionesView, { global: { plugins: [pinia, router] } })
       await flushPromises()
       expect(camionesWrapper.text()).toContain('ABC-123')
-      expect(camionesWrapper.text()).not.toContain('Nuevo Camión')
-      expect(camionesWrapper.text()).not.toContain('Editar')
-      expect(camionesWrapper.text()).not.toContain('Eliminar')
+      expect(camionesWrapper.find('button[aria-label="Nuevo Camión"]').exists()).toBe(false)
+      expect(camionesWrapper.find('button[aria-label^="Editar camión"]').exists()).toBe(false)
+      expect(camionesWrapper.find('button[aria-label^="Eliminar camión"]').exists()).toBe(false)
 
       // 2. Viajes + Exportación Excel/PDF permitida para lector
       const viajesWrapper = mount(ViajesView, { global: { plugins: [pinia, router] } })
       await flushPromises()
       expect(viajesWrapper.text()).toContain('MAN-001')
-      expect(viajesWrapper.text()).not.toContain('Nuevo Viaje')
-      expect(viajesWrapper.text()).not.toContain('Editar')
-      expect(viajesWrapper.text()).not.toContain('Eliminar')
+      expect(viajesWrapper.find('button[aria-label="Nuevo Viaje"]').exists()).toBe(false)
+      expect(viajesWrapper.find('button[aria-label^="Editar viaje"]').exists()).toBe(false)
+      expect(viajesWrapper.find('button[aria-label^="Eliminar viaje"]').exists()).toBe(false)
 
       const excelBtn = viajesWrapper.find('button[aria-label="Exportar viajes filtrados a Excel"]')
       const pdfBtn = viajesWrapper.find('button[aria-label="Exportar viajes filtrados a PDF"]')
@@ -348,9 +348,9 @@ describe('1. Autenticación, Rutas y Roles', () => {
       const mantWrapper = mount(MantenimientosView, { global: { plugins: [pinia, router] } })
       await flushPromises()
       expect(mantWrapper.text()).toContain('Cambio de aceite')
-      expect(mantWrapper.text()).not.toContain('Programar Mantenimiento')
-      expect(mantWrapper.text()).not.toContain('Editar')
-      expect(mantWrapper.text()).not.toContain('Eliminar')
+      expect(mantWrapper.find('button[aria-label="Programar Mantenimiento"]').exists()).toBe(false)
+      expect(mantWrapper.find('button[aria-label^="Editar mantenimiento"]').exists()).toBe(false)
+      expect(mantWrapper.find('button[aria-label^="Eliminar mantenimiento"]').exists()).toBe(false)
 
       // 4. Reportes + Exportación Excel/PDF permitida para lector
       const repWrapper = mount(ReportesView, { global: { plugins: [pinia, router] } })
@@ -429,7 +429,9 @@ describe('1. Autenticación, Rutas y Roles', () => {
       const wrapper = mount(UsuariosView, { global: { plugins: [pinia, router] } })
       await flushPromises()
 
-      expect(wrapper.text()).toContain('Nuevo Usuario')
+      const newUserBtn = wrapper.find('button[aria-label="Nuevo Usuario"]')
+      expect(newUserBtn.exists()).toBe(true)
+      expect(newUserBtn.text().trim()).toBe('')
       expect(wrapper.text()).toContain('María Lector')
 
       // El select del propio admin está deshabilitado

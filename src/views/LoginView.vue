@@ -2,6 +2,7 @@
 import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail, Moon, Sun, Truck } from 'lucide-vue-next'
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import ActionTooltip from '@/components/common/ActionTooltip.vue'
 import { useTheme } from '@/composables/useTheme'
 import { useAuthStore } from '@/stores/auth'
 
@@ -79,16 +80,17 @@ async function handleSubmit() {
 <template>
   <div class="relative flex min-h-screen flex-col justify-center bg-zinc-50 px-4 py-12 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 sm:px-6 lg:px-8">
     <div class="absolute right-4 top-4 sm:right-6 sm:top-6">
-      <button
-        type="button"
-        class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
-        :aria-label="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
-        :title="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
-        @click="toggleTheme"
-      >
-        <Sun v-if="isDark" class="h-4 w-4 text-brand-dark" />
-        <Moon v-else class="h-4 w-4 text-brand-light" />
-      </button>
+      <ActionTooltip :text="isDark ? 'Modo claro' : 'Modo oscuro'">
+        <button
+          type="button"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-brand-light hover:text-brand-light dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-brand-dark dark:hover:text-brand-dark"
+          :aria-label="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+          @click="toggleTheme"
+        >
+          <Sun v-if="isDark" class="h-4 w-4 text-brand-dark" />
+          <Moon v-else class="h-4 w-4 text-brand-light" />
+        </button>
+      </ActionTooltip>
     </div>
 
     <div class="mx-auto w-full max-w-sm">
