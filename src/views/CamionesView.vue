@@ -15,6 +15,7 @@ import { computed, onMounted, ref } from 'vue'
 import CamionModal from '@/components/camiones/CamionModal.vue'
 import DeleteCamionModal from '@/components/camiones/DeleteCamionModal.vue'
 import ActionTooltip from '@/components/common/ActionTooltip.vue'
+import { useFeedback } from '@/composables/useFeedback'
 import { supabase } from '@/services/supabase'
 import { useAuthStore } from '@/stores/auth'
 
@@ -24,7 +25,7 @@ const camiones = ref([])
 const loading = ref(false)
 const loadError = ref('')
 const searchQuery = ref('')
-const feedback = ref(null)
+const { feedback, setFeedback, clearFeedback } = useFeedback(3000)
 
 const isFormModalOpen = ref(false)
 const selectedCamion = ref(null)
@@ -42,10 +43,6 @@ const filteredCamiones = computed(() => {
     return placa.includes(query) || marca.includes(query)
   })
 })
-
-function setFeedback(type, message) {
-  feedback.value = { type, message }
-}
 
 async function fetchCamiones() {
   loading.value = true
@@ -206,7 +203,7 @@ onMounted(() => {
             type="button"
             class="rounded p-1 opacity-70 hover:opacity-100"
             aria-label="Cerrar aviso"
-            @click="feedback = null"
+            @click="clearFeedback"
           >
             <X class="h-4 w-4" />
           </button>

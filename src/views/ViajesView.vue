@@ -19,6 +19,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import ActionTooltip from '@/components/common/ActionTooltip.vue'
 import DeleteViajeModal from '@/components/viajes/DeleteViajeModal.vue'
 import ViajeModal from '@/components/viajes/ViajeModal.vue'
+import { useFeedback } from '@/composables/useFeedback'
 import { supabase } from '@/services/supabase'
 import { useAuthStore } from '@/stores/auth'
 import {
@@ -44,7 +45,7 @@ const camiones = ref([])
 const loading = ref(false)
 const loadError = ref('')
 const searchQuery = ref('')
-const feedback = ref(null)
+const { feedback, setFeedback, clearFeedback } = useFeedback(3000)
 const currentPage = ref(1)
 let viajesRequestId = 0
 
@@ -93,10 +94,6 @@ const canExport = computed(() => !loading.value && !loadError.value)
 
 function goToPage(page) {
   currentPage.value = Math.min(Math.max(1, page), totalPages.value)
-}
-
-function setFeedback(type, message) {
-  feedback.value = { type, message }
 }
 
 async function fetchViajes() {
@@ -388,7 +385,7 @@ onMounted(() => {
             type="button"
             class="rounded p-1 opacity-70 hover:opacity-100"
             aria-label="Cerrar aviso"
-            @click="feedback = null"
+            @click="clearFeedback"
           >
             <X class="h-4 w-4" />
           </button>

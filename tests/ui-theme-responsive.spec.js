@@ -22,6 +22,7 @@ vi.mock('@/services/supabase', () => ({
 
 import ActionTooltip from '@/components/common/ActionTooltip.vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
+import { useFeedback } from '@/composables/useFeedback'
 import { useTheme } from '@/composables/useTheme'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
@@ -245,5 +246,36 @@ describe('7. UI, Responsive y Tema (Claro / Oscuro / Drawer Móvil)', () => {
 
     expect(document.body.querySelector('[role="tooltip"]')).toBeNull()
     wrapper.unmount()
+  })
+
+  it('useFeedback oculta automáticamente los avisos después de 3 segundos', async () => {
+    vi.useFakeTimers()
+    try {
+      let api
+      const TestHost = {
+        setup() {
+          api = useFeedback(3000)
+          return {}
+        },
+        template: '<div />',
+      }
+      const wrapper = mount(TestHost)
+
+      api.setFeedback('success', 'Usuario "Prueba" eliminado correctamente.')
+      expect(api.feedback.value).toEqual({
+        type: 'success',
+        message: 'Usuario "Prueba" eliminado correctamente.',
+      })
+
+      vi.advanceTimersByTime(2999)
+      expect(api.feedback.value).not.toBeNull()
+
+      vi.advanceTimersByTime(1)
+      expect(api.feedback.value).toBeNull()
+
+      wrapper.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

@@ -13,6 +13,7 @@ import {
 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import ActionTooltip from '@/components/common/ActionTooltip.vue'
+import { useFeedback } from '@/composables/useFeedback'
 import { supabase } from '@/services/supabase'
 import { formatCOP, formatDate, getTodayDateInputValue } from '@/utils/formatters'
 import {
@@ -53,7 +54,7 @@ const yearOptions = computed(() => {
 })
 
 const activeTab = ref('mensual')
-const feedback = ref(null)
+const { feedback, setFeedback, clearFeedback } = useFeedback(3000)
 const exportingExcel = ref(false)
 const exportingPdf = ref(false)
 
@@ -258,7 +259,7 @@ async function handleRefresh() {
 
 async function handleExportExcel() {
   if (!canExport.value || exportingExcel.value) return
-  feedback.value = null
+  clearFeedback()
   exportingExcel.value = true
   try {
     await exportReporteToExcel({
@@ -268,10 +269,7 @@ async function handleExportExcel() {
     })
   } catch (error) {
     console.error('Error al exportar reporte a Excel:', error)
-    feedback.value = {
-      type: 'error',
-      message: 'No se pudo generar el archivo de Excel.',
-    }
+    setFeedback('error', 'No se pudo generar el archivo de Excel.')
   } finally {
     exportingExcel.value = false
   }
@@ -279,7 +277,7 @@ async function handleExportExcel() {
 
 async function handleExportPDF() {
   if (!canExport.value || exportingPdf.value) return
-  feedback.value = null
+  clearFeedback()
   exportingPdf.value = true
   try {
     await exportReporteToPDF({
@@ -289,10 +287,7 @@ async function handleExportPDF() {
     })
   } catch (error) {
     console.error('Error al exportar reporte a PDF:', error)
-    feedback.value = {
-      type: 'error',
-      message: 'No se pudo generar el archivo PDF.',
-    }
+    setFeedback('error', 'No se pudo generar el archivo PDF.')
   } finally {
     exportingPdf.value = false
   }
@@ -595,7 +590,7 @@ onMounted(() => {
             type="button"
             class="rounded p-1 opacity-70 hover:opacity-100"
             aria-label="Cerrar aviso"
-            @click="feedback = null"
+            @click="clearFeedback"
           >
             <X class="h-4 w-4" />
           </button>

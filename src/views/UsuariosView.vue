@@ -5,6 +5,7 @@ import ActionTooltip from '@/components/common/ActionTooltip.vue'
 import PageSection from '@/components/common/PageSection.vue'
 import CreateUserModal from '@/components/usuarios/CreateUserModal.vue'
 import DeleteUserModal from '@/components/usuarios/DeleteUserModal.vue'
+import { useFeedback } from '@/composables/useFeedback'
 import { supabase } from '@/services/supabase'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
@@ -19,7 +20,7 @@ const isCreateModalOpen = ref(false)
 const isDeleteModalOpen = ref(false)
 const userToDelete = ref(null)
 const updatingIds = ref({})
-const feedback = ref(null)
+const { feedback, setFeedback, clearFeedback } = useFeedback(3000)
 
 const ROLE_OPTIONS = [
   { value: 'administrador', label: 'Administrador' },
@@ -52,10 +53,6 @@ function openDeleteModal(usuario) {
 function closeDeleteModal() {
   isDeleteModalOpen.value = false
   userToDelete.value = null
-}
-
-function setFeedback(type, message) {
-  feedback.value = { type, message }
 }
 
 async function fetchUsers() {
@@ -93,7 +90,7 @@ async function handleRoleChange(usuario, event) {
 
   const previousRole = usuario.rol
   updatingIds.value = { ...updatingIds.value, [usuario.id]: true }
-  feedback.value = null
+  clearFeedback()
 
   try {
     const { data, error } = await supabase
@@ -221,7 +218,7 @@ onMounted(() => {
           type="button"
           class="rounded p-1 opacity-70 hover:opacity-100"
           aria-label="Cerrar aviso"
-          @click="feedback = null"
+          @click="clearFeedback"
         >
           <X class="h-4 w-4" />
         </button>
