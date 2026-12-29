@@ -3,6 +3,8 @@ import {
   AlertCircle,
   Calendar,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Loader2,
   Pencil,
   Plus,
@@ -21,12 +23,17 @@ import { formatDate, getCamionPlaca } from '@/utils/formatters'
 
 const authStore = useAuthStore()
 
+const FETCH_BATCH_SIZE = 1000
+const ITEMS_PER_PAGE = 25
+
 const mantenimientos = ref([])
 const camiones = ref([])
 const loading = ref(false)
 const loadError = ref('')
 const searchQuery = ref('')
 const feedback = ref(null)
+const currentPage = ref(1)
+let mantenimientosRequestId = 0
 
 const isFormModalOpen = ref(false)
 const selectedMantenimiento = ref(null)
@@ -77,31 +84,72 @@ const filteredMantenimientos = computed(() => {
   })
 })
 
+const totalPages = computed(() =>
+  Math.max(1, Math.ceil(filteredMantenimientos.value.length / ITEMS_PER_PAGE))
+)
+
+const paginatedMantenimientos = computed(() => {
+  const start = (currentPage.value - 1) * ITEMS_PER_PAGE
+  return filteredMantenimientos.value.slice(start, start + ITEMS_PER_PAGE)
+})
+
+const pageRangeStart = computed(() =>
+  filteredMantenimientos.value.length === 0 ? 0 : (currentPage.value - 1) * ITEMS_PER_PAGE + 1
+)
+
+const pageRangeEnd = computed(() =>
+  Math.min(currentPage.value * ITEMS_PER_PAGE, filteredMantenimientos.value.length)
+)
+
+function goToPage(page) {
+  currentPage.value = Math.min(Math.max(1, page), totalPages.value)
+}
+
 function setFeedback(type, message) {
   feedback.value = { type, message }
 }
 
 async function fetchMantenimientos() {
+  const requestId = ++mantenimientosRequestId
   loading.value = true
   loadError.value = ''
 
   try {
-    const { data, error } = await supabase
-      .from('mantenimientos')
-      .select('id, fecha_programada, camion_id, descripcion, created_at, camiones(placa)')
-      .order('fecha_programada', { ascending: true })
-      .order('created_at', { ascending: true })
+    const allRows = []
+    let from = 0
 
-    if (error) {
-      throw error
+    while (true) {
+      const { data, error } = await supabase
+        .from('mantenimientos')
+        .select('id, fecha_programada, camion_id, descripcion, created_at, camiones(placa)')
+        .order('fecha_programada', { ascending: true })
+        .order('created_at', { ascending: true })
+        .range(from, from + FETCH_BATCH_SIZE - 1)
+
+      if (error) {
+        throw error
+      }
+
+      const batch = data || []
+      allRows.push(...batch)
+
+      if (batch.length < FETCH_BATCH_SIZE) {
+        break
+      }
+
+      from += FETCH_BATCH_SIZE
     }
 
-    mantenimientos.value = data || []
+    if (requestId !== mantenimientosRequestId) return
+    mantenimientos.value = allRows
   } catch (error) {
+    if (requestId !== mantenimientosRequestId) return
     console.error('Error al cargar mantenimientos:', error)
     loadError.value = error?.message || 'No se pudo cargar la lista de mantenimientos.'
   } finally {
-    loading.value = false
+    if (requestId === mantenimientosRequestId) {
+      loading.value = false
+    }
   }
 }
 
@@ -183,6 +231,16 @@ async function handleMantenimientoDeleted(mantenimiento) {
   setFeedback('success', `Mantenimiento del camión ${placa} (${fecha}) eliminado correctamente.`)
   await fetchMantenimientos()
 }
+
+watch(searchQuery, () => {
+  currentPage.value = 1
+})
+
+watch(totalPages, (pages) => {
+  if (currentPage.value > pages) {
+    currentPage.value = pages
+  }
+})
 
 watch(
   () => authStore.isAdmin,
@@ -387,7 +445,7 @@ onMounted(() => {
 
               <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
                 <tr
-                  v-for="mantenimiento in filteredMantenimientos"
+                  v-for="mantenimiento in paginatedMantenimientos"
                   :key="mantenimiento.id"
                   class="transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40"
                 >
@@ -439,7 +497,7 @@ onMounted(() => {
           <!-- Vista de tarjetas (móvil) -->
           <div class="space-y-3 md:hidden">
             <div
-              v-for="mantenimiento in filteredMantenimientos"
+              v-for="mantenimiento in paginatedMantenimientos"
               :key="mantenimiento.id"
               class="rounded-lg border border-zinc-200 bg-zinc-50/50 p-4 dark:border-zinc-800 dark:bg-zinc-950/50"
             >
@@ -484,6 +542,45 @@ onMounted(() => {
               </div>
             </div>
           </div>
+
+          <!-- Paginación -->
+          <nav
+            v-if="totalPages > 1"
+            aria-label="Paginación de mantenimientos"
+            class="flex flex-col items-center justify-between gap-3 border-t border-zinc-200 pt-4 text-xs text-slate-500 dark:border-zinc-800 dark:text-slate-400 sm:flex-row"
+          >
+            <span>
+              Mostrando {{ pageRangeStart }}–{{ pageRangeEnd }} de {{ filteredMantenimientos.length }} mantenimientos
+            </span>
+
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                :disabled="currentPage <= 1"
+                class="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                aria-label="Página anterior de mantenimientos"
+                @click="goToPage(currentPage - 1)"
+              >
+                <ChevronLeft class="h-4 w-4" />
+                <span>Anterior</span>
+              </button>
+
+              <span class="px-2 font-medium tabular-nums text-zinc-700 dark:text-zinc-300">
+                Página {{ currentPage }} de {{ totalPages }}
+              </span>
+
+              <button
+                type="button"
+                :disabled="currentPage >= totalPages"
+                class="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                aria-label="Página siguiente de mantenimientos"
+                @click="goToPage(currentPage + 1)"
+              >
+                <span>Siguiente</span>
+                <ChevronRight class="h-4 w-4" />
+              </button>
+            </div>
+          </nav>
         </template>
       </div>
     </div>

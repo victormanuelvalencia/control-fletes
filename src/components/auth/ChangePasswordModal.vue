@@ -93,6 +93,7 @@ function mapUpdateError(error) {
 }
 
 async function handleSubmit() {
+  if (submitting.value) return
   errorMessage.value = ''
   successMessage.value = ''
 

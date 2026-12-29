@@ -133,6 +133,7 @@ function mapSaveError(error) {
 }
 
 async function handleSubmit() {
+  if (submitting.value) return
   errorMessage.value = ''
 
   if (!authStore.isAdmin) {

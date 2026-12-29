@@ -392,4 +392,97 @@ describe('4. Módulo de Viajes y Exportaciones', () => {
     const pdfBody = pdfDoc.lastAutoTable.body.map((r) => r.raw[1])
     expect(pdfBody).toEqual(['MAN-021', 'MAN-020', 'MAN-010'])
   })
+
+  it('evita envíos duplicados en ViajeModal si se dispara submit dos veces mientras guarda', async () => {
+    let insertCount = 0
+    let resolveInsert
+    mockViajesDb.tables.viajes = () => {
+      const builder = createQueryMock()
+      builder.single = vi.fn(
+        () =>
+          new Promise((resolve) => {
+            insertCount += 1
+            resolveInsert = resolve
+          })
+      )
+      return builder
+    }
+
+    const wrapper = mount(ViajeModal, {
+      props: {
+        open: true,
+        camiones: [{ id: 'c-1', placa: 'ABC-123' }],
+      },
+      global: { plugins: [pinia] },
+    })
+    await flushPromises()
+
+    const setField = (selector, val) => {
+      const el = document.body.querySelector(selector)
+      el.value = val
+      el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input'))
+    }
+
+    setField('#viaje-fecha', '2026-12-28')
+    setField('#viaje-manifiesto', 'MAN-DUP-1')
+    setField('#viaje-camion', 'c-1')
+    setField('#viaje-flete', '1000000')
+    setField('#viaje-gastos', '200000')
+
+    const form = document.body.querySelector('form')
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+
+    expect(insertCount).toBe(1)
+
+    resolveInsert({
+      data: {
+        id: 'v-dup-1',
+        fecha: '2026-12-28',
+        numero_manifiesto: 'MAN-DUP-1',
+        camion_id: 'c-1',
+        flete: 1000000,
+        gastos: 200000,
+        utilidad: 800000,
+        camiones: { placa: 'ABC-123' },
+      },
+      error: null,
+    })
+    await flushPromises()
+
+    expect(wrapper.emitted('saved')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('pagina el listado de ViajesView de a 25 registros manteniendo totales globales', async () => {
+    const thirtyViajes = Array.from({ length: 30 }, (_, idx) => ({
+      id: `v-${idx + 1}`,
+      fecha: '2026-12-20',
+      created_at: `2026-12-20T${String(Math.floor(idx / 60)).padStart(2, '0')}:${String(idx % 60).padStart(2, '0')}:00Z`,
+      numero_manifiesto: `MAN-${String(idx + 1).padStart(3, '0')}`,
+      camion_id: 'c1',
+      flete: 100000,
+      gastos: 40000,
+      utilidad: 60000,
+      camiones: { placa: 'ABC-123' },
+    }))
+
+    mockViajesDb.tables.viajes = () => createQueryMock({ data: thirtyViajes, error: null })
+    mockViajesDb.tables.camiones = () =>
+      createQueryMock({ data: [{ id: 'c1', placa: 'ABC-123' }], error: null })
+
+    const wrapper = mount(ViajesView, { global: { plugins: [pinia] } })
+    await flushPromises()
+
+    expect(wrapper.findAll('tbody tr')).toHaveLength(25)
+    expect(wrapper.text()).toContain('Página 1 de 2')
+    expect(wrapper.find('tfoot').text()).toContain('Totales (30 viajes)')
+    expect(wrapper.find('tfoot').text()).toContain(formatCOP(3000000))
+
+    await wrapper.find('button[aria-label="Página siguiente de viajes"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.findAll('tbody tr')).toHaveLength(5)
+    expect(wrapper.text()).toContain('Página 2 de 2')
+  })
 })

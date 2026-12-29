@@ -74,6 +74,7 @@ function mapDeleteError(error) {
 }
 
 async function handleConfirmDelete() {
+  if (deleting.value) return
   errorMessage.value = ''
 
   if (!authStore.isAdmin) {

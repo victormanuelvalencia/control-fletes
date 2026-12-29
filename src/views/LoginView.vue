@@ -50,6 +50,7 @@ function getSafeRedirect() {
 }
 
 async function handleSubmit() {
+  if (submitting.value) return
   errorMessage.value = ''
 
   const trimmedEmail = email.value.trim()

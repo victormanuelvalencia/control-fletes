@@ -2,6 +2,8 @@
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   FileSpreadsheet,
   FileText,
   Loader2,
@@ -33,12 +35,17 @@ import {
 
 const authStore = useAuthStore()
 
+const FETCH_BATCH_SIZE = 1000
+const ITEMS_PER_PAGE = 25
+
 const viajes = ref([])
 const camiones = ref([])
 const loading = ref(false)
 const loadError = ref('')
 const searchQuery = ref('')
 const feedback = ref(null)
+const currentPage = ref(1)
+let viajesRequestId = 0
 
 const exportingExcel = ref(false)
 const exportingPdf = ref(false)
@@ -64,35 +71,76 @@ const filteredViajes = computed(() => {
 
 const filteredTotals = computed(() => computeViajesTotals(filteredViajes.value))
 
+const totalPages = computed(() =>
+  Math.max(1, Math.ceil(filteredViajes.value.length / ITEMS_PER_PAGE))
+)
+
+const paginatedViajes = computed(() => {
+  const start = (currentPage.value - 1) * ITEMS_PER_PAGE
+  return filteredViajes.value.slice(start, start + ITEMS_PER_PAGE)
+})
+
+const pageRangeStart = computed(() =>
+  filteredViajes.value.length === 0 ? 0 : (currentPage.value - 1) * ITEMS_PER_PAGE + 1
+)
+
+const pageRangeEnd = computed(() =>
+  Math.min(currentPage.value * ITEMS_PER_PAGE, filteredViajes.value.length)
+)
+
 const canExport = computed(() => !loading.value && !loadError.value)
+
+function goToPage(page) {
+  currentPage.value = Math.min(Math.max(1, page), totalPages.value)
+}
 
 function setFeedback(type, message) {
   feedback.value = { type, message }
 }
 
 async function fetchViajes() {
+  const requestId = ++viajesRequestId
   loading.value = true
   loadError.value = ''
 
   try {
-    const { data, error } = await supabase
-      .from('viajes')
-      .select(
-        'id, fecha, numero_manifiesto, camion_id, flete, gastos, utilidad, created_at, camiones(placa)'
-      )
-      .order('fecha', { ascending: false })
-      .order('created_at', { ascending: false })
+    const allRows = []
+    let from = 0
 
-    if (error) {
-      throw error
+    while (true) {
+      const { data, error } = await supabase
+        .from('viajes')
+        .select(
+          'id, fecha, numero_manifiesto, camion_id, flete, gastos, utilidad, created_at, camiones(placa)'
+        )
+        .order('fecha', { ascending: false })
+        .order('created_at', { ascending: false })
+        .range(from, from + FETCH_BATCH_SIZE - 1)
+
+      if (error) {
+        throw error
+      }
+
+      const batch = data || []
+      allRows.push(...batch)
+
+      if (batch.length < FETCH_BATCH_SIZE) {
+        break
+      }
+
+      from += FETCH_BATCH_SIZE
     }
 
-    viajes.value = data || []
+    if (requestId !== viajesRequestId) return
+    viajes.value = allRows
   } catch (error) {
+    if (requestId !== viajesRequestId) return
     console.error('Error al cargar viajes:', error)
     loadError.value = error?.message || 'No se pudo cargar la lista de viajes.'
   } finally {
-    loading.value = false
+    if (requestId === viajesRequestId) {
+      loading.value = false
+    }
   }
 }
 
@@ -198,6 +246,16 @@ async function handleExportPDF() {
     exportingPdf.value = false
   }
 }
+
+watch(searchQuery, () => {
+  currentPage.value = 1
+})
+
+watch(totalPages, (pages) => {
+  if (currentPage.value > pages) {
+    currentPage.value = pages
+  }
+})
 
 watch(
   () => authStore.isAdmin,
@@ -429,7 +487,7 @@ onMounted(() => {
 
               <tbody class="divide-y divide-zinc-200 dark:divide-zinc-800">
                 <tr
-                  v-for="viaje in filteredViajes"
+                  v-for="viaje in paginatedViajes"
                   :key="viaje.id"
                   class="transition-colors hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40"
                 >
@@ -524,7 +582,7 @@ onMounted(() => {
           <!-- Vista de tarjetas (móvil) -->
           <div class="space-y-3 md:hidden">
             <div
-              v-for="viaje in filteredViajes"
+              v-for="viaje in paginatedViajes"
               :key="viaje.id"
               class="rounded-lg border border-zinc-200 bg-zinc-50/50 p-4 dark:border-zinc-800 dark:bg-zinc-950/50"
             >
@@ -634,6 +692,45 @@ onMounted(() => {
               </dl>
             </div>
           </div>
+
+          <!-- Paginación -->
+          <nav
+            v-if="totalPages > 1"
+            aria-label="Paginación de viajes"
+            class="flex flex-col items-center justify-between gap-3 border-t border-zinc-200 pt-4 text-xs text-slate-500 dark:border-zinc-800 dark:text-slate-400 sm:flex-row"
+          >
+            <span>
+              Mostrando {{ pageRangeStart }}–{{ pageRangeEnd }} de {{ filteredViajes.length }} viajes
+            </span>
+
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                :disabled="currentPage <= 1"
+                class="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                aria-label="Página anterior de viajes"
+                @click="goToPage(currentPage - 1)"
+              >
+                <ChevronLeft class="h-4 w-4" />
+                <span>Anterior</span>
+              </button>
+
+              <span class="px-2 font-medium tabular-nums text-zinc-700 dark:text-zinc-300">
+                Página {{ currentPage }} de {{ totalPages }}
+              </span>
+
+              <button
+                type="button"
+                :disabled="currentPage >= totalPages"
+                class="inline-flex h-8 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                aria-label="Página siguiente de viajes"
+                @click="goToPage(currentPage + 1)"
+              >
+                <span>Siguiente</span>
+                <ChevronRight class="h-4 w-4" />
+              </button>
+            </div>
+          </nav>
         </template>
       </div>
     </div>
